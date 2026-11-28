@@ -8,7 +8,7 @@ ARG NGINX_IMAGE=nginxinc/nginx-unprivileged:stable-alpine
 # --------------------------------------------------
 FROM ${NODE_IMAGE} AS base
 
-ARG NPM_VERSION=11.6.2
+ARG NPM_VERSION=11.19.0
 
 ENV TURBO_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1
 

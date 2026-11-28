@@ -28,12 +28,6 @@ npm run firebase:emulators
 | Emulator Hub     | 4400 |
 | Emulator logging | 4500 |
 
-## Tests
-
-```bash
-npm run firebase:test
-```
-
 ## Security rules
 
 All direct Firestore client access is denied.

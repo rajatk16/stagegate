@@ -5,7 +5,7 @@ x-development-build: &development-build
   dockerfile: infrastructure/docker/development/Dockerfile
   args:
     NODE_IMAGE: node:24-bookworm-slim
-    NPM_VERSION: 11.6.2
+    NPM_VERSION: 11.19.0
 
 x-development-service: &development-service
   image: stagegate-development:local
@@ -170,7 +170,7 @@ services:
       test:
         - CMD
         - node
-        - /workspace/infrastructure/docker/healthchecks/http-healthcheck.mjs
+        - /workspace/infrastructure/docker/healthchecks/httpHealthCheck.mjs
         - http://127.0.0.1:4000/health/ready
         - "200"
         - "3000"
@@ -248,7 +248,7 @@ services:
       test:
         - CMD
         - node
-        - /workspace/infrastructure/docker/healthchecks/http-healthcheck.mjs
+        - /workspace/infrastructure/docker/healthchecks/httpHealthCheck.mjs
         - http://127.0.0.1:3000/
         - "200"
         - "3000"

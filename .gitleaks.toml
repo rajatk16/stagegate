@@ -1,0 +1,4 @@
+title = "StageGate Secret Detection"
+
+[extend]
+useDefault = true

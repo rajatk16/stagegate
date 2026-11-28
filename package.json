@@ -57,7 +57,13 @@
     "docker:prod:build": "docker compose -f compose.production.yaml build",
     "docker:prod:up": "docker compose -f compose.production.yaml up -d --wait",
     "docker:prod:down": "docker compose -f compose.production.yaml down",
-    "docker:prod:logs": "docker compose -f compose.production.yaml logs -f"
+    "docker:prod:logs": "docker compose -f compose.production.yaml logs -f",
+    "ci:validate": "node scripts/ci/validateEnvironment.mjs && npm run validate:workspaces",
+    "ci:static": "npm run format:check && npm run lint && npm run typecheck",
+    "ci:build": "npm run build",
+    "ci:audit": "npm audit --audit-level=high",
+    "ci:check": "npm run ci:validate && npm run ci:static && npm run && npm run ci:build",
+    "ci:full": "npm run ci:check && npm run ci:audit"
   },
   "devDependencies": {
     "@stagegate/apiClient": "*",

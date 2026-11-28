@@ -7,7 +7,7 @@ ARG NODE_IMAGE=node:24-bookworm-slim
 # --------------------------------------------------
 FROM ${NODE_IMAGE} AS base
 
-ARG NPM_VERSION=11.6.2
+ARG NPM_VERSION=11.19.0
 
 ENV TURBO_TELEMETRY_DISABLED=1 \
     DO_NOT_TRACK=1
@@ -99,7 +99,7 @@ COPY --from=builder \
     /workspace/packages/contracts/dist
 
 COPY --chown=node:node \
-    infrastructure/docker/healthchecks/http-healthcheck.mjs \
+    infrastructure/docker/healthchecks/httpHealthCheck.mjs \
     /workspace/healthcheck.mjs
 
 USER node
