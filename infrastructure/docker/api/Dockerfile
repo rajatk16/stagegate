@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 
-ARG NODE_IMAGE=node:24-bookworm-slim
+ARG NODE_IMAGE=node:24-trixie-slim
 
 # --------------------------------------------------
 # Stage 1: Common build tooling
@@ -75,6 +75,14 @@ RUN --mount=type=cache,target=/root/.npm \
 # Stage 6: Minimal runtime image
 # --------------------------------------------------
 FROM ${NODE_IMAGE} AS runtime
+
+RUN DEBIAN_FRONTEND=noninteractive apt-get update \
+    && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/* \
+    && rm -rf \
+        /usr/local/bin/npm \
+        /usr/local/bin/npx \
+        /usr/local/lib/node_modules/npm
 
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
