@@ -18,6 +18,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name != 'push' }}
 env:
   REGISTRY: ghcr.io
+  TRIVY_VERSION: v0.76.2
 jobs:
   build-and-scan:
     name: Build and Scan (${{ matrix.application }})
@@ -114,6 +115,7 @@ jobs:
       - name: Generate vulnerability report
         uses: aquasecurity/trivy-action@v0.33.1
         with:
+          version: ${{ env.TRIVY_VERSION }}
           image-ref: ${{ steps.config.outputs.reference }}
           scanners: vuln
           format: json
@@ -124,6 +126,7 @@ jobs:
       - name: Generate CycloneDX SBOM
         uses: aquasecurity/trivy-action@v0.33.1
         with:
+          version: ${{ env.TRIVY_VERSION }}
           image-ref: ${{ steps.config.outputs.reference }}
           format: cyclonedx
           output: container-reports/sbom.cdx.json
@@ -131,6 +134,7 @@ jobs:
       - name: Enforce vulnerability policy
         uses: aquasecurity/trivy-action@v0.33.1
         with:
+          version: ${{ env.TRIVY_VERSION }}
           image-ref: ${{ steps.config.outputs.reference }}
           scanners: vuln
           format: table

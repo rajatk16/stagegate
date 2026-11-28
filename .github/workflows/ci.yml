@@ -119,9 +119,6 @@ jobs:
             echo "| Check | Result |"
             echo "|---|---|"
             echo "| Static analysis | $STATIC_RESULT |"
-            echo "| Unit tests | $UNIT_RESULT |"
-            echo "| HTTP integration | $INTEGRATION_RESULT |"
-            echo "| Firebase integration | $FIREBASE_RESULT |"
             echo "| Application builds | $BUILD_RESULT |"
           } >> "$GITHUB_STEP_SUMMARY"
 
