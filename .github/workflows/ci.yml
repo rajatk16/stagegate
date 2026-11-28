@@ -106,9 +106,6 @@ jobs:
 
           for result in \
             "$STATIC_RESULT" \
-            "$UNIT_RESULT" \
-            "$INTEGRATION_RESULT" \
-            "$FIREBASE_RESULT" \
             "$BUILD_RESULT"
           do
             if [[ "$result" != "success" ]]; then

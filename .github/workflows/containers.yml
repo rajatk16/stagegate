@@ -112,7 +112,7 @@ jobs:
       - name: Prepare report directory
         run: mkdir -p container-reports
       - name: Generate vulnerability report
-        uses: aquasecurity/trivy-action@0.33.1
+        uses: aquasecurity/trivy-action@v0.33.1
         with:
           image-ref: ${{ steps.config.outputs.reference }}
           scanners: vuln
@@ -122,14 +122,14 @@ jobs:
           ignore-unfixed: false
           exit-code: "0"
       - name: Generate CycloneDX SBOM
-        uses: aquasecurity/trivy-action@0.33.1
+        uses: aquasecurity/trivy-action@v0.33.1
         with:
           image-ref: ${{ steps.config.outputs.reference }}
           format: cyclonedx
           output: container-reports/sbom.cdx.json
           exit-code: "0"
       - name: Enforce vulnerability policy
-        uses: aquasecurity/trivy-action@0.33.1
+        uses: aquasecurity/trivy-action@v0.33.1
         with:
           image-ref: ${{ steps.config.outputs.reference }}
           scanners: vuln
