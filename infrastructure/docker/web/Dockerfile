@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 
 ARG NODE_IMAGE=node:24-bookworm-slim
-ARG NGINX_IMAGE=nginxinc/nginx-unprivileged:stable-alpine
+ARG NGINX_IMAGE=nginxinc/nginx-unprivileged:mainline-alpine
 
 # --------------------------------------------------
 # Stage 1: Common build tooling
@@ -64,6 +64,10 @@ RUN npm exec -- turbo run build --filter=@stagegate/web
 # Stage 5: Static runtime
 # --------------------------------------------------
 FROM ${NGINX_IMAGE} AS runtime
+
+USER root
+
+RUN apk upgrade --no-cache
 
 COPY --from=builder /workspace/apps/web/dist/ /usr/share/nginx/html/
 
