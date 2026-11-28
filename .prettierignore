@@ -18,11 +18,6 @@ package-lock.json
 **/.cache/
 **/*.tsbuildinfo
 
-# Testing
-**/coverage/
-**/playwright-report/
-**/test-results/
-
 # Generated files
 **/*.generated.ts
 **/*.generated.js

@@ -1,0 +1,73 @@
+name: Maintenance
+on:
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: stagegate-maintenance
+  cancel-in-progress: false
+env:
+  CI: "true"
+  TURBO_TELEMETRY_DISABLED: "1"
+  DO_NOT_TRACK: "1"
+jobs:
+  full-regression:
+    name: Full Existing Regression Suite
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      FIREBASE_MODE: emulator
+      FIREBASE_PROJECT_ID: demo-stagegate-test
+      VITE_APP_NAME: StageGate
+      VITE_APP_ENV: production
+      VITE_API_BASE_URL: https://api.example.invalid/api/v1
+      VITE_ENABLE_QUERY_DEVTOOLS: "false"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: ./.github/actions/setupNode
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Validate repository
+        run: npm run ci:validate
+      - name: Check formatting
+        run: npm run format:check
+      - name: Run static analysis without Turbo cache
+        run: |
+          npm run lint:root
+          npm exec -- turbo run lint typecheck --force
+      - name: Build applications without Turbo cache
+        run: npm exec -- turbo run build --force
+      - name: Audit dependencies
+        run: npm run ci:audit
+      - name: Upload emulator logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maintenance-emulator-logs
+          path: |
+            **/firebase-debug.log
+            **/firestore-debug.log
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Write maintenance summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        shell: bash
+        run: |
+          {
+            echo "## StageGate Maintenance"
+            echo
+            echo "Commit: $GITHUB_SHA"
+            echo
+            echo "Result: $JOB_STATUS"
+          } >> "$GITHUB_STEP_SUMMARY"

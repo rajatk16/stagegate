@@ -1,13 +1,13 @@
 # syntax=docker/dockerfile:1.7
 
-ARG NODE_IMAGE=node:24-bookworm-slim
+ARG NODE_IMAGE=node:24-trixie-slim
 
 # --------------------------------------------------
 # Stage 1: Common build tooling
 # --------------------------------------------------
 FROM ${NODE_IMAGE} AS base
 
-ARG NPM_VERSION=11.6.2
+ARG NPM_VERSION=11.19.0
 
 ENV TURBO_TELEMETRY_DISABLED=1 \
     DO_NOT_TRACK=1
@@ -76,6 +76,14 @@ RUN --mount=type=cache,target=/root/.npm \
 # --------------------------------------------------
 FROM ${NODE_IMAGE} AS runtime
 
+RUN DEBIAN_FRONTEND=noninteractive apt-get update \
+    && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/* \
+    && rm -rf \
+        /usr/local/bin/npm \
+        /usr/local/bin/npx \
+        /usr/local/lib/node_modules/npm
+
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=4000 \
@@ -99,7 +107,7 @@ COPY --from=builder \
     /workspace/packages/contracts/dist
 
 COPY --chown=node:node \
-    infrastructure/docker/healthchecks/http-healthcheck.mjs \
+    infrastructure/docker/healthchecks/httpHealthCheck.mjs \
     /workspace/healthcheck.mjs
 
 USER node

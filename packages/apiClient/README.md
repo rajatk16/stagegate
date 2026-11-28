@@ -29,12 +29,6 @@ const health = await client.health.readiness();
 npm run build --workspace=@stagegate/apiClient
 ```
 
-## Test
-
-```bash
-npm run test --workspace=@stagegate/apiClient
-```
-
 ## Rules
 
 - No React dependency

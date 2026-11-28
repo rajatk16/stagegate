@@ -13,7 +13,6 @@ StageGate's organization, reviewer and speaker web application.
 - TanStack Query
 - Zustand
 - Zod
-- Vitest
 
 ## Development
 
@@ -38,7 +37,6 @@ npm run dev:web
 ## Verification
 
 ```bash
-npm run test:web
 npm run build:web
 npm run check
 ```

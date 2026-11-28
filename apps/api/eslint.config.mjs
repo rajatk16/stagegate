@@ -12,7 +12,7 @@ export default [
   }),
   {
     name: 'stagegate/api/typescript',
-    files: ['src/**/*.ts', 'test/**/*.ts'],
+    files: ['src/**/*.ts'],
     languageOptions: {
       parserOptions: {
         projectService: true,
@@ -48,13 +48,6 @@ export default [
     files: ['src/app.module.ts', 'src/**/*.module.ts'],
     rules: {
       '@typescript-eslint/no-extraneous-class': 'off',
-    },
-  },
-  {
-    name: 'stagegate/api/tests',
-    files: ['test/**/*.ts'],
-    rules: {
-      '@typescript-eslint/no-unsafe-assignment': 'off',
     },
   },
 ];

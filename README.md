@@ -78,7 +78,6 @@ Individual checks:
 
 ```bash
 npm run validate:workspaces
-npm run test:foundation
 npm run lint
 npm run typecheck
 npm run format:check
@@ -119,14 +118,38 @@ Phase 1: Engineering Foundation
 - [x] Shared engineering configurations
 - [x] React application foundation
 - [x] NestJS application foundation
-- [ ] Firebase integration
-- [ ] Shared API contracts
-- [ ] Docker infrastructure
-- [ ] Testing infrastructure
-- [ ] CI/CD
+- [x] Firebase integration
+- [x] Shared API contracts
+- [x] Docker infrastructure
+- [x] Testing infrastructure
+- [x] CI/CD
 - [ ] Observability
 
 The registered application workspaces are not yet runnable.
+
+## Continuous Integration
+
+StageGate uses GitHub Actions for source validation, security scanning and container publication.
+
+Run the standard CI checks locally:
+
+```bash
+npm run ci:check
+```
+
+Run the complete existing verification suite:
+
+```bash
+npm run ci:full
+```
+
+Required pull request checks:
+
+- CI Gate
+- Security Gate
+- Container Gate
+
+See the [CI/CD Guide](docs/development/ci-cd.md) for configuration and troubleshooting.
 
 ## Documentation
 

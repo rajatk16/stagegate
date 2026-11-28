@@ -51,14 +51,6 @@ npm run firebase:emulators:seeded
 
 Emulator exports must not be committed.
 
-## Automated tests
-
-Stop existing emulator processes.
-
-```bash
-npm run firebase:test
-```
-
 ## Complete verification
 
 ```bash

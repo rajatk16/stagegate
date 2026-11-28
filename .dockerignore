@@ -16,12 +16,6 @@
 # Turborepo
 **/*.turbo
 
-# Tests and coverage artifacts
-**/coverage
-**/.nyc_output
-**/playwright-report
-**/test-results
-
 # Environment files
 **/.env
 **/.env.*
@@ -66,3 +60,9 @@ docs
 infrastructure/docker/env/production.env
 infrastructure/docker/env/*.local.env
 compose.production.local.yaml
+
+security-reports
+container-reports
+container-image
+release-manifest
+.act

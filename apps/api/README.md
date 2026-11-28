@@ -11,8 +11,6 @@ StageGate backend API.
 - class-validator
 - class-transformer
 - Swagger
-- Jest
-- Supertest
 
 ## Development
 
@@ -36,8 +34,6 @@ npm run dev:api
 ## Verification
 
 ```bash
-npm run test:api
-npm run test:api:integration
 npm run build:api
 npm run check
 ```

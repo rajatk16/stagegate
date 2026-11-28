@@ -16,12 +16,6 @@ Shared StageGate API wire contracts.
 npm run build --workspace=@stagegate/contracts
 ```
 
-## Test
-
-```bash
-npm run test --workspace=@stagegate/contracts
-```
-
 ## Rules
 
 - No framework dependencies

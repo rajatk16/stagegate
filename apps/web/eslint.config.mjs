@@ -54,14 +54,6 @@ export default [
       ],
     },
   },
-  {
-    name: 'stagegate/web/tests',
-    files: ['src/test/**/*.{ts,tsx}'],
-    rules: {
-      '@typescript-eslint/unbound-method': 'off',
-    },
-  },
-
   ...createBoundaryConfig({
     repositoryRoot: resolve(import.meta.dirname, '../..'),
     workspaceRoot: import.meta.dirname,

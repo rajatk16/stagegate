@@ -36,7 +36,6 @@ Every workspace must use the following namespace:
 | logger            | Structured logging        |
 | observability     | Telemetry utilities       |
 | email-templates   | Email templates           |
-| test-utils        | Shared testing utilities  |
 | eslint-config     | ESLint configuration      |
 | typescript-config | TypeScript configuration  |
 

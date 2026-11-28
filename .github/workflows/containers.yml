@@ -1,0 +1,404 @@
+name: Containers
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+  merge_group:
+    types:
+      - checks_requested
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: containers-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
+env:
+  REGISTRY: ghcr.io
+  TRIVY_VERSION: v0.76.2
+jobs:
+  build-and-scan:
+    name: Build and Scan (${{ matrix.application }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+
+    strategy:
+      fail-fast: false
+
+      matrix:
+        include:
+          - application: api
+            dockerfile: infrastructure/docker/api/Dockerfile
+
+          - application: web
+            dockerfile: infrastructure/docker/web/Dockerfile
+
+    env:
+      APPLICATION: ${{ matrix.application }}
+      PUBLIC_API_URL: ${{ vars.STAGEGATE_PUBLIC_API_URL }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Resolve image configuration
+        id: config
+        shell: bash
+        run: |
+          set -euo pipefail
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          image="ghcr.io/${owner}/stagegate-${APPLICATION}"
+          tag="sha-${GITHUB_SHA}"
+          api_url="${PUBLIC_API_URL:-https://api.example.invalid/api/v1}"
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]] &&
+             [[ "$GITHUB_REF" == "refs/heads/main" ]] &&
+             [[ "$APPLICATION" == "web" ]]; then
+            if [[ -z "$PUBLIC_API_URL" ]]; then
+              echo "::error::STAGEGATE_PUBLIC_API_URL is required."
+              exit 1
+            fi
+
+            if [[ "$PUBLIC_API_URL" != https://* ]]; then
+              echo "::error::The public API URL must use HTTPS."
+              exit 1
+            fi
+          fi
+
+          {
+            echo "image=$image"
+            echo "tag=$tag"
+            echo "reference=$image:$tag"
+            echo "api-url=$api_url"
+          } >> "$GITHUB_OUTPUT"
+      - name: Build API image
+        if: matrix.application == 'api'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: ${{ steps.config.outputs.reference }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=stagegate-api
+          cache-to: type=gha,mode=max,scope=stagegate-api
+      - name: Build web image
+        if: matrix.application == 'web'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: ${{ steps.config.outputs.reference }}
+          build-args: |
+            VITE_APP_NAME=StageGate
+            VITE_APP_ENV=production
+            VITE_API_BASE_URL=${{ steps.config.outputs.api-url }}
+            VITE_ENABLE_QUERY_DEVTOOLS=false
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=stagegate-web
+          cache-to: type=gha,mode=max,scope=stagegate-web
+      - name: Prepare report directory
+        run: mkdir -p container-reports
+      - name: Generate vulnerability report
+        uses: aquasecurity/trivy-action@v0.33.1
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          image-ref: ${{ steps.config.outputs.reference }}
+          scanners: vuln
+          format: json
+          output: container-reports/vulnerabilities.json
+          severity: HIGH,CRITICAL
+          ignore-unfixed: false
+          exit-code: "0"
+      - name: Generate CycloneDX SBOM
+        uses: aquasecurity/trivy-action@v0.33.1
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          image-ref: ${{ steps.config.outputs.reference }}
+          format: cyclonedx
+          output: container-reports/sbom.cdx.json
+          exit-code: "0"
+      - name: Enforce vulnerability policy
+        uses: aquasecurity/trivy-action@v0.33.1
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          image-ref: ${{ steps.config.outputs.reference }}
+          scanners: vuln
+          format: table
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Export validated image
+        if: >
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/main'
+        env:
+          IMAGE_REFERENCE: ${{ steps.config.outputs.reference }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p container-image
+          docker image save "$IMAGE_REFERENCE" \
+            | gzip > container-image/image.tar.gz
+          printf '%s\n' "$IMAGE_REFERENCE" \
+            > container-image/reference.txt
+          (
+            cd container-image
+            sha256sum image.tar.gz > image.sha256
+          )
+      - name: Upload container security reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: container-reports-${{ matrix.application }}
+          path: container-reports/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload validated image
+        if: >
+          success() &&
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: validated-image-${{ matrix.application }}
+          path: container-image/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+
+  container-gate:
+    name: Container Gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    if: always()
+    needs:
+      - build-and-scan
+    env:
+      BUILD_RESULT: ${{ needs.build-and-scan.result }}
+    steps:
+      - name: Verify container checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$BUILD_RESULT" != "success" ]]; then
+            echo "::error::Container build or security scan failed."
+            exit 1
+          fi
+          echo "All container checks passed."
+  verify-source-checks:
+    name: Verify Source Quality Gates
+    if: >
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main'
+    needs:
+      - container-gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Wait for CI and Security workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          wait_for_workflow() {
+            local workflow="$1"
+            for _ in $(seq 1 80); do
+              local result
+              result="$(
+                gh api \
+                  --method GET \
+                  "repos/${GITHUB_REPOSITORY}/actions/workflows/${workflow}/runs" \
+                  -f head_sha="$GITHUB_SHA" \
+                  -f event=push \
+                  -f branch=main \
+                  -f per_page=20 \
+                  --jq '
+                    .workflow_runs
+                    | sort_by(.created_at)
+                    | last
+                    | if . == null then
+                        "missing"
+                      elif .status != "completed" then
+                        "pending"
+                      else
+                        .conclusion
+                      end
+                  '
+              )"
+              case "$result" in
+                success)
+                  echo "$workflow passed."
+                  return 0
+                  ;;
+
+                missing|pending)
+                  echo "Waiting for $workflow..."
+                  sleep 10
+                  ;;
+
+                *)
+                  echo "::error::$workflow concluded with $result."
+                  return 1
+                  ;;
+              esac
+            done
+
+            echo "::error::Timed out waiting for $workflow."
+            return 1
+          }
+
+          wait_for_workflow ci.yml
+          wait_for_workflow security.yml
+  publish:
+    name: Publish (${{ matrix.application }})
+    if: >
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main'
+    needs:
+      - container-gate
+      - verify-source-checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    strategy:
+      fail-fast: false
+      matrix:
+        application:
+          - api
+          - web
+    steps:
+      - name: Download validated image
+        uses: actions/download-artifact@v4
+        with:
+          name: validated-image-${{ matrix.application }}
+          path: container-image
+      - name: Download security reports
+        uses: actions/download-artifact@v4
+        with:
+          name: container-reports-${{ matrix.application }}
+          path: container-reports
+      - name: Validate and load image
+        id: image
+        env:
+          APPLICATION: ${{ matrix.application }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          (
+            cd container-image
+            sha256sum --check image.sha256
+          )
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          image="ghcr.io/${owner}/stagegate-${APPLICATION}"
+          reference="${image}:sha-${GITHUB_SHA}"
+          recorded_reference="$(
+            cat container-image/reference.txt
+          )"
+          if [[ "$recorded_reference" != "$reference" ]]; then
+            echo "::error::Unexpected image reference."
+            exit 1
+          fi
+          gzip -dc container-image/image.tar.gz \
+            | docker image load
+          docker image inspect "$reference" > /dev/null
+          test -s container-reports/sbom.cdx.json
+          {
+            echo "name=$image"
+            echo "reference=$reference"
+          } >> "$GITHUB_OUTPUT"
+      - name: Authenticate to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Publish validated image
+        id: publish
+        env:
+          IMAGE_REFERENCE: ${{ steps.image.outputs.reference }}
+          IMAGE_NAME: ${{ steps.image.outputs.name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker push "$IMAGE_REFERENCE"
+          digest="$(
+            docker buildx imagetools inspect \
+              "$IMAGE_REFERENCE" \
+              --format '{{json .Manifest}}' \
+              | jq -r '.digest'
+          )"
+          if [[ ! "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]; then
+            echo "::error::Invalid published image digest."
+            exit 1
+          fi
+          {
+            echo "digest=$digest"
+            echo "immutable-reference=$IMAGE_NAME@$digest"
+          } >> "$GITHUB_OUTPUT"
+      - name: Generate build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ${{ steps.image.outputs.name }}
+          subject-digest: ${{ steps.publish.outputs.digest }}
+          push-to-registry: true
+      - name: Generate SBOM attestation
+        uses: actions/attest-sbom@v2
+        with:
+          subject-name: ${{ steps.image.outputs.name }}
+          subject-digest: ${{ steps.publish.outputs.digest }}
+          sbom-path: container-reports/sbom.cdx.json
+          push-to-registry: true
+      - name: Record published image
+        env:
+          APPLICATION: ${{ matrix.application }}
+          IMMUTABLE_REFERENCE: ${{ steps.publish.outputs.immutable-reference }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-manifest
+          jq -n \
+            --arg application "$APPLICATION" \
+            --arg commit "$GITHUB_SHA" \
+            --arg image "$IMMUTABLE_REFERENCE" \
+            '{
+              application: $application,
+              commit: $commit,
+              image: $image
+            }' \
+            > "release-manifest/${APPLICATION}.json"
+          {
+            echo "## Published StageGate Image"
+            echo
+            echo "Application: $APPLICATION"
+            echo
+            echo "\`$IMMUTABLE_REFERENCE\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload release manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-manifest-${{ matrix.application }}
+          path: release-manifest/
+          if-no-files-found: error
+          retention-days: 30

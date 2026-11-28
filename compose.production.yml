@@ -9,7 +9,7 @@ services:
       dockerfile: infrastructure/docker/api/Dockerfile
       args:
         NODE_IMAGE: node:24-bookworm-slim
-        NPM_VERSION: 11.6.2
+        NPM_VERSION: 11.19.0
         TURBO_VERSION: 2.5.8
 
     init: true
@@ -79,7 +79,7 @@ services:
       args:
         NODE_IMAGE: node:24-bookworm-slim
         NGINX_IMAGE: nginxinc/nginx-unprivileged:stable-alpine
-        NPM_VERSION: 11.6.2
+        NPM_VERSION: 11.19.0
         TURBO_VERSION: 2.5.8
         VITE_APP_NAME: StageGate
         VITE_API_BASE_URL: /api/v1
