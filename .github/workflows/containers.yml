@@ -55,18 +55,10 @@ jobs:
           image="ghcr.io/${owner}/stagegate-${APPLICATION}"
           tag="sha-${GITHUB_SHA}"
           api_url="${PUBLIC_API_URL:-https://api.example.invalid/api/v1}"
-          if [[ "$GITHUB_EVENT_NAME" == "push" ]] &&
-             [[ "$GITHUB_REF" == "refs/heads/main" ]] &&
-             [[ "$APPLICATION" == "web" ]]; then
-            if [[ -z "$PUBLIC_API_URL" ]]; then
-              echo "::error::STAGEGATE_PUBLIC_API_URL is required."
-              exit 1
-            fi
-
-            if [[ "$PUBLIC_API_URL" != https://* ]]; then
-              echo "::error::The public API URL must use HTTPS."
-              exit 1
-            fi
+          if [[ -n "$PUBLIC_API_URL" ]] &&
+             [[ "$PUBLIC_API_URL" != https://* ]]; then
+            echo "::error::The public API URL must use HTTPS."
+            exit 1
           fi
 
           {
@@ -267,14 +259,47 @@ jobs:
 
           wait_for_workflow ci.yml
           wait_for_workflow security.yml
-  publish:
-    name: Publish (${{ matrix.application }})
-    if: >
-      github.event_name == 'push' &&
-      github.ref == 'refs/heads/main'
+  prepare-publication:
+    name: Prepare Publication
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs:
       - container-gate
       - verify-source-checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - name: Resolve publishable applications
+        id: matrix
+        env:
+          PUBLIC_API_URL: ${{ vars.STAGEGATE_PUBLIC_API_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -n "$PUBLIC_API_URL" ]]; then
+            echo 'matrix={"application":["api","web"]}' >> "$GITHUB_OUTPUT"
+          else
+            echo 'matrix={"application":["api"]}' >> "$GITHUB_OUTPUT"
+            echo "::notice::Web publication deferred because STAGEGATE_PUBLIC_API_URL is not configured."
+            {
+              echo "## Publication Configuration"
+              echo
+              echo "API publication: enabled"
+              echo
+              echo "Web publication: deferred"
+              echo
+              echo "Reason: public API URL not configured."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+  publish:
+    name: Publish (${{ matrix.application }})
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs:
+      - container-gate
+      - verify-source-checks
+      - prepare-publication
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -284,10 +309,7 @@ jobs:
       attestations: write
     strategy:
       fail-fast: false
-      matrix:
-        application:
-          - api
-          - web
+      matrix: ${{ fromJSON(needs.prepare-publication.outputs.matrix) }}
     steps:
       - name: Download validated image
         uses: actions/download-artifact@v4
