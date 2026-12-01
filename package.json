@@ -13,6 +13,9 @@
     "apps/*",
     "packages/*"
   ],
+  "overrides": {
+    "cross-spawn": "7.1.0"
+  },
   "scripts": {
     "dev": "turbo run dev",
     "dev:web": "turbo run dev --filter=@stagegate/web",

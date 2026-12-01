@@ -1,0 +1,1 @@
+export const USER_REPOSITORY = Symbol('STAGEGATE_USER_REPOSITORY');
