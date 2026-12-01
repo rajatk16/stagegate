@@ -1,7 +1,6 @@
-import type { User } from "../entities/user.entity";
-import type { Email } from "../valueObjects/email.vo";
-import type { UserId } from "../valueObjects/userId.vo";
-
+import type { User } from '../entities/user.entity';
+import type { Email } from '../valueObjects/email.vo';
+import type { UserId } from '../valueObjects/userId.vo';
 
 export interface ProvisionUserInput {
   readonly firebaseUid: string;
@@ -25,5 +24,3 @@ export interface UserRepository {
   provision(input: ProvisionUserInput): Promise<ProvisionUserResult>;
   save(input: SaveUserInput): Promise<User>;
 }
-
-

@@ -1,10 +1,10 @@
-import { Timestamp } from "firebase-admin/firestore";
+import { Timestamp } from 'firebase-admin/firestore';
 
-import { User } from "../../domain/entities/user.entity";
-import { UserDataIntegrityError } from "../../domain/errors/user.error";
+import { User } from '../../domain/entities/user.entity';
+import { UserDataIntegrityError } from '../../domain/errors/user.error';
 
-import type { UserDocument } from "./user.documents";
-import type { UserDto } from "@stagegate/contracts";
+import type { UserDocument } from './user.documents';
+import type { UserDto } from '@stagegate/contracts';
 
 export const toUserDocument = (user: User): UserDocument => {
   const snapshot = user.toSnapshot();
@@ -17,14 +17,11 @@ export const toUserDocument = (user: User): UserDocument => {
     status: snapshot.status,
     createdAt: Timestamp.fromDate(snapshot.createdAt),
     updatedAt: Timestamp.fromDate(snapshot.updatedAt),
-    version: snapshot.version
-  }
+    version: snapshot.version,
+  };
 };
 
-export const toUserDomain = (
-  documentId: string,
-  data: unknown
-): User => {
+export const toUserDomain = (documentId: string, data: unknown): User => {
   try {
     if (typeof data !== 'object' || data === null) {
       throw new Error('Missing user document.');
@@ -32,9 +29,13 @@ export const toUserDomain = (
 
     const document = data as UserDocument;
 
-    if (document.id !== documentId || !(document.createdAt instanceof Timestamp) || !(document.updatedAt instanceof Timestamp)) {
+    if (
+      document.id !== documentId ||
+      !(document.createdAt instanceof Timestamp) ||
+      !(document.updatedAt instanceof Timestamp)
+    ) {
       throw new Error(`Invalid user document.`);
-  }
+    }
 
     const user = User.restore({
       id: document.id,
@@ -58,7 +59,7 @@ export const toUserDomain = (
 
     return user;
   } catch (cause) {
-    throw new UserDataIntegrityError({ cause })
+    throw new UserDataIntegrityError({ cause });
   }
 };
 

@@ -19,7 +19,7 @@ export class UserDomainError extends Error {
   constructor(
     public readonly code: UserErrorCode,
     message: string,
-    options?: ErrorOptions
+    options?: ErrorOptions,
   ) {
     super(message, options);
 
@@ -29,10 +29,7 @@ export class UserDomainError extends Error {
 
 export class InvalidUserIdError extends UserDomainError {
   constructor() {
-    super(
-      UserErrorCode.INVALID_USER_ID,
-      'The supplied user identifier is invalid.'
-    );
+    super(UserErrorCode.INVALID_USER_ID, 'The supplied user identifier is invalid.');
   }
 }
 
@@ -53,19 +50,13 @@ export class InvalidDisplayNameError extends UserDomainError {
 
 export class InvalidAvatarUrlError extends UserDomainError {
   constructor() {
-    super(
-      UserErrorCode.INVALID_AVATAR_URL,
-      'Avatar URL must be a valid HTTPS URL.',
-    );
+    super(UserErrorCode.INVALID_AVATAR_URL, 'Avatar URL must be a valid HTTPS URL.');
   }
 }
 
 export class InvalidUserStateError extends UserDomainError {
   constructor() {
-    super(
-      UserErrorCode.INVALID_USER_STATE,
-      'The supplied user state is invalid.',
-    );
+    super(UserErrorCode.INVALID_USER_STATE, 'The supplied user state is invalid.');
   }
 }
 
@@ -80,28 +71,19 @@ export class InvalidUserStatusTransitionError extends UserDomainError {
 
 export class InvalidAuthIdentityError extends UserDomainError {
   constructor() {
-    super(
-      UserErrorCode.INVALID_AUTH_IDENTITY,
-      'The supplied authentication identity is invalid.',
-    );
+    super(UserErrorCode.INVALID_AUTH_IDENTITY, 'The supplied authentication identity is invalid.');
   }
 }
 
 export class UserNotFoundError extends UserDomainError {
   constructor() {
-    super(
-      UserErrorCode.USER_NOT_FOUND,
-      'The requested user does not exist.',
-    );
+    super(UserErrorCode.USER_NOT_FOUND, 'The requested user does not exist.');
   }
 }
 
 export class UserAlreadyExistsError extends UserDomainError {
   constructor() {
-    super(
-      UserErrorCode.USER_ALREADY_EXISTS,
-      'The user already exists.',
-    );
+    super(UserErrorCode.USER_ALREADY_EXISTS, 'The user already exists.');
   }
 }
 
@@ -123,13 +105,9 @@ export class IdentityConflictError extends UserDomainError {
   }
 }
 
-export class ConcurrentUserModificationError
-  extends UserDomainError {
+export class ConcurrentUserModificationError extends UserDomainError {
   constructor() {
-    super(
-      UserErrorCode.CONCURRENT_MODIFICATION,
-      'The user was modified by another operation.',
-    );
+    super(UserErrorCode.CONCURRENT_MODIFICATION, 'The user was modified by another operation.');
   }
 }
 
@@ -145,10 +123,6 @@ export class UserDataIntegrityError extends UserDomainError {
 
 export class UserPersistenceError extends UserDomainError {
   constructor(options?: ErrorOptions) {
-    super(
-      UserErrorCode.PERSISTENCE_FAILURE,
-      'The user persistence operation failed.',
-      options,
-    );
+    super(UserErrorCode.PERSISTENCE_FAILURE, 'The user persistence operation failed.', options);
   }
 }

@@ -1,4 +1,4 @@
-import type { UserStatus } from "@stagegate/contracts";
+import type { UserStatus } from '@stagegate/contracts';
 import type { Timestamp } from 'firebase-admin/firestore';
 
 export interface UserDocument {

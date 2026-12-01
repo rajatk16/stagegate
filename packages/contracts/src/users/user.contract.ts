@@ -1,4 +1,4 @@
-import type { UserStatus } from "./userStatus.js";
+import type { UserStatus } from './userStatus.js';
 
 export interface UserDto {
   readonly id: string;

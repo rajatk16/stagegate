@@ -1,9 +1,13 @@
-import { UserStatus } from "@stagegate/contracts";
+import { UserStatus } from '@stagegate/contracts';
 
-import { InvalidAvatarUrlError, InvalidDisplayNameError, InvalidUserStateError, InvalidUserStatusTransitionError } from "../errors/user.error";
-import { Email } from "../valueObjects/email.vo";
-import { UserId } from "../valueObjects/userId.vo";
-
+import {
+  InvalidAvatarUrlError,
+  InvalidDisplayNameError,
+  InvalidUserStateError,
+  InvalidUserStatusTransitionError,
+} from '../errors/user.error';
+import { Email } from '../valueObjects/email.vo';
+import { UserId } from '../valueObjects/userId.vo';
 
 export interface CreateUserProps {
   readonly email: string;
@@ -30,21 +34,11 @@ export interface UpdateUserProfileProps {
 }
 
 const STATUS_TRANSITIONS: Readonly<Record<UserStatus, readonly UserStatus[]>> = {
-  [UserStatus.ACTIVE]: [
-    UserStatus.SUSPENDED,
-    UserStatus.DEACTIVATED,
-    UserStatus.DELETED,
-  ],
-  [UserStatus.SUSPENDED]: [
-    UserStatus.ACTIVE,
-    UserStatus.DELETED,
-  ],
-  [UserStatus.DEACTIVATED]: [
-    UserStatus.ACTIVE,
-    UserStatus.DELETED,
-  ],
+  [UserStatus.ACTIVE]: [UserStatus.SUSPENDED, UserStatus.DEACTIVATED, UserStatus.DELETED],
+  [UserStatus.SUSPENDED]: [UserStatus.ACTIVE, UserStatus.DELETED],
+  [UserStatus.DEACTIVATED]: [UserStatus.ACTIVE, UserStatus.DELETED],
   [UserStatus.DELETED]: [],
-}
+};
 
 const hasControlCharacter = (value: string): boolean =>
   Array.from(value).some((character) => {
@@ -54,9 +48,7 @@ const hasControlCharacter = (value: string): boolean =>
   });
 
 export class User {
-  private constructor(
-    private readonly state: UserSnapshot
-  ) {}
+  private constructor(private readonly state: UserSnapshot) {}
 
   static create(props: CreateUserProps): User {
     const now = props.now ?? new Date();
@@ -91,7 +83,7 @@ export class User {
       status: snapshot.status,
       createdAt: new Date(snapshot.createdAt.getTime()),
       updatedAt: new Date(snapshot.updatedAt.getTime()),
-      version: snapshot.version
+      version: snapshot.version,
     });
   }
 
@@ -127,10 +119,7 @@ export class User {
     return this.state.status === UserStatus.DELETED;
   }
 
-  updateProfile(
-    props: UpdateUserProfileProps,
-    now = new Date(),
-  ): User {
+  updateProfile(props: UpdateUserProfileProps, now = new Date()): User {
     if (!this.isActive) {
       throw new InvalidUserStateError();
     }
@@ -145,10 +134,7 @@ export class User {
         ? this.state.avatarUrl
         : User.validateAvatarUrl(props.avatarUrl);
 
-    if (
-      displayName === this.state.displayName &&
-      avatarUrl === this.state.avatarUrl
-    ) {
+    if (displayName === this.state.displayName && avatarUrl === this.state.avatarUrl) {
       return this;
     }
 
@@ -161,21 +147,13 @@ export class User {
     );
   }
 
-  changeStatus(
-    status: UserStatus,
-    now = new Date(),
-  ): User {
+  changeStatus(status: UserStatus, now = new Date()): User {
     if (status === this.state.status) {
       return this;
     }
 
-    if (
-      !STATUS_TRANSITIONS[this.state.status].includes(status)
-    ) {
-      throw new InvalidUserStatusTransitionError(
-        this.state.status,
-        status,
-      );
+    if (!STATUS_TRANSITIONS[this.state.status].includes(status)) {
+      throw new InvalidUserStatusTransitionError(this.state.status, status);
     }
 
     return this.withChanges({ status }, now);
@@ -184,37 +162,20 @@ export class User {
   toSnapshot(): UserSnapshot {
     return {
       ...this.state,
-      createdAt: new Date(
-        this.state.createdAt.getTime(),
-      ),
-      updatedAt: new Date(
-        this.state.updatedAt.getTime(),
-      ),
+      createdAt: new Date(this.state.createdAt.getTime()),
+      updatedAt: new Date(this.state.updatedAt.getTime()),
     };
   }
 
   private withChanges(
-    changes: Partial<
-      Pick<
-        UserSnapshot,
-        'displayName' | 'avatarUrl' | 'status'
-      >
-    >,
+    changes: Partial<Pick<UserSnapshot, 'displayName' | 'avatarUrl' | 'status'>>,
     now: Date,
   ): User {
-    if (
-      !(now instanceof Date) ||
-      !Number.isFinite(now.getTime())
-    ) {
+    if (!(now instanceof Date) || !Number.isFinite(now.getTime())) {
       throw new InvalidUserStateError();
     }
 
-    const updatedAt = new Date(
-      Math.max(
-        now.getTime(),
-        this.state.updatedAt.getTime(),
-      ),
-    );
+    const updatedAt = new Date(Math.max(now.getTime(), this.state.updatedAt.getTime()));
 
     return User.restore({
       ...this.state,
@@ -224,9 +185,7 @@ export class User {
     });
   }
 
-  private static validateDisplayName(
-    value: string,
-  ): string {
+  private static validateDisplayName(value: string): string {
     if (typeof value !== 'string') {
       throw new InvalidDisplayNameError();
     }
@@ -244,29 +203,19 @@ export class User {
     return normalized;
   }
 
-  private static validateAvatarUrl(
-    value: string | null,
-  ): string | null {
+  private static validateAvatarUrl(value: string | null): string | null {
     if (value === null) {
       return null;
     }
 
-    if (
-      typeof value !== 'string' ||
-      value.length > 2048
-    ) {
+    if (typeof value !== 'string' || value.length > 2048) {
       throw new InvalidAvatarUrlError();
     }
 
     try {
       const url = new URL(value);
 
-      if (
-        url.protocol !== 'https:' ||
-        !url.hostname ||
-        url.username ||
-        url.password
-      ) {
+      if (url.protocol !== 'https:' || !url.hostname || url.username || url.password) {
         throw new InvalidAvatarUrlError();
       }
 
@@ -276,19 +225,12 @@ export class User {
     }
   }
 
-  private static validateState(
-    snapshot: UserSnapshot,
-  ): void {
-    if (
-      !Object.values(UserStatus).includes(snapshot.status)
-    ) {
+  private static validateState(snapshot: UserSnapshot): void {
+    if (!Object.values(UserStatus).includes(snapshot.status)) {
       throw new InvalidUserStateError();
     }
 
-    if (
-      !Number.isSafeInteger(snapshot.version) ||
-      snapshot.version < 1
-    ) {
+    if (!Number.isSafeInteger(snapshot.version) || snapshot.version < 1) {
       throw new InvalidUserStateError();
     }
 
@@ -297,8 +239,7 @@ export class User {
       !(snapshot.updatedAt instanceof Date) ||
       !Number.isFinite(snapshot.createdAt.getTime()) ||
       !Number.isFinite(snapshot.updatedAt.getTime()) ||
-      snapshot.updatedAt.getTime() <
-        snapshot.createdAt.getTime()
+      snapshot.updatedAt.getTime() < snapshot.createdAt.getTime()
     ) {
       throw new InvalidUserStateError();
     }

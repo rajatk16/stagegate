@@ -1,11 +1,11 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable } from '@nestjs/common';
 
-import { User } from "../domain/entities/user.entity";
-import { UserNotFoundError } from "../domain/errors/user.error";
-import { ProvisionUserResult, type UserRepository } from "../domain/repositories/user.repository";
-import { Email } from "../domain/valueObjects/email.vo";
-import { UserId } from "../domain/valueObjects/userId.vo";
-import { USER_REPOSITORY } from "../users.tokens";
+import { User } from '../domain/entities/user.entity';
+import { UserNotFoundError } from '../domain/errors/user.error';
+import { ProvisionUserResult, type UserRepository } from '../domain/repositories/user.repository';
+import { Email } from '../domain/valueObjects/email.vo';
+import { UserId } from '../domain/valueObjects/userId.vo';
+import { USER_REPOSITORY } from '../users.tokens';
 
 export interface ProvisionUserCommand {
   readonly firebaseUid: string;
@@ -32,30 +32,24 @@ export class UsersService {
     return user;
   }
 
-  async findByEmail(
-    email: string
-  ): Promise<User | null> {
-    return this.repository.findByEmail(Email.from(email))
+  async findByEmail(email: string): Promise<User | null> {
+    return this.repository.findByEmail(Email.from(email));
   }
 
-  async findByFirebaseUid(
-    firebaseUid: string
-  ): Promise<User | null> {
-    return this.repository.findByFirebaseUid(firebaseUid)
+  async findByFirebaseUid(firebaseUid: string): Promise<User | null> {
+    return this.repository.findByFirebaseUid(firebaseUid);
   }
 
-  async provisionFromVerifiedIdentity(
-    command: ProvisionUserCommand
-  ): Promise<ProvisionUserResult> {
+  async provisionFromVerifiedIdentity(command: ProvisionUserCommand): Promise<ProvisionUserResult> {
     const user = User.create({
       email: command.email,
       displayName: command.displayName,
-      avatarUrl: command.avatarUrl ?? null
+      avatarUrl: command.avatarUrl ?? null,
     });
 
     return this.repository.provision({
       firebaseUid: command.firebaseUid,
-      user
+      user,
     });
   }
 }

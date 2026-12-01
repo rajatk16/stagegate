@@ -1,19 +1,41 @@
-import { Injectable } from "@nestjs/common";
-import { DocumentReference, DocumentSnapshot, Firestore, Timestamp, Transaction } from "firebase-admin/firestore";
+import { Injectable } from '@nestjs/common';
+import {
+  DocumentReference,
+  DocumentSnapshot,
+  Firestore,
+  Timestamp,
+  Transaction,
+} from 'firebase-admin/firestore';
 
-import { UserStatus } from "@stagegate/contracts";
+import { UserStatus } from '@stagegate/contracts';
 
-import { FirebaseService } from "../../../firebase/services/firebase.service";
-import { User } from "../../domain/entities/user.entity";
-import { ConcurrentUserModificationError, EmailAlreadyInUseError, IdentityConflictError, InvalidAuthIdentityError, InvalidUserStateError, UserAlreadyExistsError, UserDataIntegrityError, UserDomainError, UserNotFoundError, UserPersistenceError } from "../../domain/errors/user.error";
-import { ProvisionUserInput, ProvisionUserResult, SaveUserInput, UserRepository } from "../../domain/repositories/user.repository";
-import { Email } from "../../domain/valueObjects/email.vo";
-import { UserId } from "../../domain/valueObjects/userId.vo";
+import { FirebaseService } from '../../../firebase/services/firebase.service';
+import { User } from '../../domain/entities/user.entity';
+import {
+  ConcurrentUserModificationError,
+  EmailAlreadyInUseError,
+  IdentityConflictError,
+  InvalidAuthIdentityError,
+  InvalidUserStateError,
+  UserAlreadyExistsError,
+  UserDataIntegrityError,
+  UserDomainError,
+  UserNotFoundError,
+  UserPersistenceError,
+} from '../../domain/errors/user.error';
+import {
+  ProvisionUserInput,
+  ProvisionUserResult,
+  SaveUserInput,
+  UserRepository,
+} from '../../domain/repositories/user.repository';
+import { Email } from '../../domain/valueObjects/email.vo';
+import { UserId } from '../../domain/valueObjects/userId.vo';
 
-import { firebaseUidKey, identityEmailKey } from "./identityKeys";
-import { USER_COLLECTIONS } from "./user.collections";
-import { AuthUserDocument, UserEmailDocument } from "./user.documents";
-import { toUserDocument, toUserDomain } from "./user.mapper";
+import { firebaseUidKey, identityEmailKey } from './identityKeys';
+import { USER_COLLECTIONS } from './user.collections';
+import { AuthUserDocument, UserEmailDocument } from './user.documents';
+import { toUserDocument, toUserDomain } from './user.mapper';
 
 @Injectable()
 export class FirestoreUserRepository implements UserRepository {
@@ -28,55 +50,63 @@ export class FirestoreUserRepository implements UserRepository {
       const snapshot = await this.userRef(id).get();
 
       return snapshot.exists ? this.readUser(snapshot) : null;
-    })
+    });
   }
 
   async findByEmail(email: Email): Promise<User | null> {
-    return this.execute(() => this.db.runTransaction(
-      async (transaction) => {
-        const mapping = await transaction.get(this.emailRef(email));
+    return this.execute(() =>
+      this.db.runTransaction(
+        async (transaction) => {
+          const mapping = await transaction.get(this.emailRef(email));
 
-        if (!mapping.exists) {
-          return null;
-        }
+          if (!mapping.exists) {
+            return null;
+          }
 
-        const user = await this.readMappedUser(transaction, mapping);
+          const user = await this.readMappedUser(transaction, mapping);
 
-        if (!user.email.equals(email)) {
-          throw new UserDataIntegrityError();
-        }
+          if (!user.email.equals(email)) {
+            throw new UserDataIntegrityError();
+          }
 
-        return user;
-      }, {readOnly: true }
-    ))
+          return user;
+        },
+        { readOnly: true },
+      ),
+    );
   }
 
   async findByFirebaseUid(firebaseUid: string): Promise<User | null> {
-    return this.execute(() => this.db.runTransaction(async (transaction) => {
-      const mapping = await transaction.get(this.authRef(firebaseUid));
+    return this.execute(() =>
+      this.db.runTransaction(
+        async (transaction) => {
+          const mapping = await transaction.get(this.authRef(firebaseUid));
 
-      if (!mapping.exists) {
-        return null;
-      }
+          if (!mapping.exists) {
+            return null;
+          }
 
-      this.assertAuthMapping(mapping, firebaseUid);
+          this.assertAuthMapping(mapping, firebaseUid);
 
-      const user = await this.readMappedUser(transaction, mapping);
+          const user = await this.readMappedUser(transaction, mapping);
 
-      const emailMapping = await transaction.get(this.emailRef(user.email));
+          const emailMapping = await transaction.get(this.emailRef(user.email));
 
-      if (!emailMapping.exists || !this.mappingUserId(emailMapping).equals(user.id)) {
-        throw new UserDataIntegrityError()
-      }
+          if (!emailMapping.exists || !this.mappingUserId(emailMapping).equals(user.id)) {
+            throw new UserDataIntegrityError();
+          }
 
-      return user;
-    }, {readOnly: true}));
+          return user;
+        },
+        { readOnly: true },
+      ),
+    );
   }
 
   async provision(input: ProvisionUserInput): Promise<ProvisionUserResult> {
     const { firebaseUid, user } = input;
 
-    if(user.version !== 1 || user.status !== UserStatus.ACTIVE) {
+    if (user.version !== 1 || user.status !== UserStatus.ACTIVE) {
       throw new InvalidUserStateError();
     }
 
@@ -99,11 +129,11 @@ export class FirestoreUserRepository implements UserRepository {
               authMapping,
               emailMapping,
               firebaseUid,
-              user.email
+              user.email,
             );
           }
 
-          if(emailMapping.exists) {
+          if (emailMapping.exists) {
             const existingUser = await this.readMappedUser(transaction, emailMapping);
 
             if (!existingUser.email.equals(user.email)) {
@@ -124,12 +154,12 @@ export class FirestoreUserRepository implements UserRepository {
           const authDocument: AuthUserDocument = {
             firebaseUid,
             userId: user.id.toString(),
-            createdAt: document.createdAt
+            createdAt: document.createdAt,
           };
 
           const emailDocument: UserEmailDocument = {
             userId: user.id.toString(),
-            createdAt: document.createdAt
+            createdAt: document.createdAt,
           };
 
           transaction.create(userRef, document);
@@ -140,12 +170,12 @@ export class FirestoreUserRepository implements UserRepository {
 
           return {
             user,
-            created: true
-          }
+            created: true,
+          };
         },
-        { maxAttempts: 5 }
-      )
-    )
+        { maxAttempts: 5 },
+      ),
+    );
   }
 
   async save(input: SaveUserInput): Promise<User> {
@@ -187,7 +217,8 @@ export class FirestoreUserRepository implements UserRepository {
             throw new InvalidUserStateError();
           }
 
-          const profileChanged = current.displayName !== user.displayName || current.avatarUrl !== user.avatarUrl;
+          const profileChanged =
+            current.displayName !== user.displayName || current.avatarUrl !== user.avatarUrl;
           const statusChanged = current.status !== user.status;
 
           if (profileChanged === statusChanged) {
@@ -202,10 +233,7 @@ export class FirestoreUserRepository implements UserRepository {
                 },
                 nextState.updatedAt,
               )
-            : current.changeStatus(
-                user.status,
-                nextState.updatedAt,
-              );
+            : current.changeStatus(user.status, nextState.updatedAt);
 
           const emailMapping = await transaction.get(this.emailRef(current.email));
 
@@ -218,16 +246,16 @@ export class FirestoreUserRepository implements UserRepository {
             avatarUrl: validatedUser.avatarUrl,
             status: validatedUser.status,
             updatedAt: Timestamp.fromDate(nextState.updatedAt),
-            version: validatedUser.version
+            version: validatedUser.version,
           });
 
           return validatedUser;
         },
         {
-          maxAttempts: 5
-        }
-      )
-    )
+          maxAttempts: 5,
+        },
+      ),
+    );
   }
 
   private async resolveExistingUser(
@@ -235,7 +263,7 @@ export class FirestoreUserRepository implements UserRepository {
     authMapping: DocumentSnapshot,
     emailMapping: DocumentSnapshot,
     firebaseUid: string,
-    requestedEmail: Email
+    requestedEmail: Email,
   ): Promise<ProvisionUserResult> {
     this.assertAuthMapping(authMapping, firebaseUid);
 
@@ -252,11 +280,11 @@ export class FirestoreUserRepository implements UserRepository {
     return {
       user: existingUser,
       created: false,
-    }
+    };
   }
 
   private readUser(snapshot: DocumentSnapshot): User {
-    return toUserDomain(snapshot.id, snapshot.data())
+    return toUserDomain(snapshot.id, snapshot.data());
   }
 
   private async readMappedUser(transaction: Transaction, mapping: DocumentSnapshot): Promise<User> {
@@ -295,10 +323,7 @@ export class FirestoreUserRepository implements UserRepository {
     }
   }
 
-  private assertAuthMapping(
-    snapshot: DocumentSnapshot,
-    firebaseUid: string
-  ): void {
+  private assertAuthMapping(snapshot: DocumentSnapshot, firebaseUid: string): void {
     const data = snapshot.data();
 
     if (data?.['firebaseUid'] !== firebaseUid) {
@@ -315,7 +340,7 @@ export class FirestoreUserRepository implements UserRepository {
   }
 
   private emailRef(email: Email): DocumentReference {
-    return this.db.collection(USER_COLLECTIONS.USER_EMAILS).doc(identityEmailKey(email.toString()))
+    return this.db.collection(USER_COLLECTIONS.USER_EMAILS).doc(identityEmailKey(email.toString()));
   }
 
   private async execute<T>(operation: () => Promise<T>): Promise<T> {

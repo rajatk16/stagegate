@@ -1,4 +1,4 @@
-import { InvalidEmailError } from "../errors/user.error";
+import { InvalidEmailError } from '../errors/user.error';
 
 const MAX_EMAIL_LENGTH = 254;
 const MAX_LOCAL_PART_LENGTH = 64;
@@ -17,20 +17,13 @@ export class Email {
 
     const normalized = value.trim().toLowerCase();
 
-    if (
-      normalized.length === 0 ||
-      normalized.length > MAX_EMAIL_LENGTH
-    ) {
+    if (normalized.length === 0 || normalized.length > MAX_EMAIL_LENGTH) {
       throw new InvalidEmailError();
     }
 
     const [localPart, domain, ...extraParts] = normalized.split('@');
 
-    if (
-      localPart === undefined ||
-      domain === undefined ||
-      extraParts.length > 0
-    ) {
+    if (localPart === undefined || domain === undefined || extraParts.length > 0) {
       throw new InvalidEmailError();
     }
 
@@ -49,9 +42,7 @@ export class Email {
 
     if (
       domainLabels.length < 2 ||
-      domainLabels.some(
-        (label) => !DOMAIN_LABEL_PATTERN.test(label),
-      )
+      domainLabels.some((label) => !DOMAIN_LABEL_PATTERN.test(label))
     ) {
       throw new InvalidEmailError();
     }

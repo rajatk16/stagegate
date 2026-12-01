@@ -2,5 +2,5 @@ export enum UserStatus {
   ACTIVE = 'ACTIVE',
   SUSPENDED = 'SUSPENDED',
   DEACTIVATED = 'DEACTIVATED',
-  DELETED = 'DELETED'
+  DELETED = 'DELETED',
 }
