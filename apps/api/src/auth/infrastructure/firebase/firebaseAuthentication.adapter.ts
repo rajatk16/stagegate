@@ -1,16 +1,19 @@
-import { Injectable } from "@nestjs/common";
-import { Auth, DecodedIdToken, UserRecord } from "firebase-admin/auth";
+import { Injectable } from '@nestjs/common';
+import { Auth, DecodedIdToken, UserRecord } from 'firebase-admin/auth';
 
-import { AuthenticationErrorCode } from "@stagegate/contracts";
+import { AuthenticationErrorCode } from '@stagegate/contracts';
 
-import { FirebaseService } from "../../../firebase/services/firebase.service";
-import { Email } from "../../../users/domain/valueObjects/email.vo";
-import { AuthenticationError } from "../../domain/errors/authentication.errors";
-import { AuthenticationProvider } from "../../domain/models/authenticationProvider";
-import { VerifiedFirebaseIdentity } from "../../domain/models/verifiedFirebaseIdentity";
-import { assertIdTokenFormat, resolveSignInProvider } from "../../domain/policies/authentication.policy";
+import { FirebaseService } from '../../../firebase/services/firebase.service';
+import { Email } from '../../../users/domain/valueObjects/email.vo';
+import { AuthenticationError } from '../../domain/errors/authentication.errors';
+import { AuthenticationProvider } from '../../domain/models/authenticationProvider';
+import { VerifiedFirebaseIdentity } from '../../domain/models/verifiedFirebaseIdentity';
+import {
+  assertIdTokenFormat,
+  resolveSignInProvider,
+} from '../../domain/policies/authentication.policy';
 
-import { mapFirebaseAuthenticationError } from "./firebaseAuthError.mapper";
+import { mapFirebaseAuthenticationError } from './firebaseAuthError.mapper';
 
 @Injectable()
 export class FirebaseAuthenticationAdapter implements AuthenticationProvider {
@@ -32,7 +35,7 @@ export class FirebaseAuthenticationAdapter implements AuthenticationProvider {
 
       const account = await this.auth.getUser(decodedToken.uid);
 
-      this.assertAccount(account, decodedToken)
+      this.assertAccount(account, decodedToken);
 
       const email = this.resolveVerifiedEmail(decodedToken, account);
 
@@ -46,7 +49,7 @@ export class FirebaseAuthenticationAdapter implements AuthenticationProvider {
         issuedAt: decodedToken.iat,
         expiresAt: decodedToken.exp,
         authenticatedAt: decodedToken.auth_time,
-        verifiedAt: Math.floor(Date.now() / 1000)
+        verifiedAt: Math.floor(Date.now() / 1000),
       });
 
       return identity as VerifiedFirebaseIdentity;
@@ -56,18 +59,22 @@ export class FirebaseAuthenticationAdapter implements AuthenticationProvider {
   }
 
   private assertTokenIdentity(token: DecodedIdToken): void {
-    if (typeof token.uid !== 'string' || token.uid.length === 0 || token.uid.length > 128 || token.uid.trim().length === 0 || token.sub !== token.uid) {
+    if (
+      typeof token.uid !== 'string' ||
+      token.uid.length === 0 ||
+      token.uid.length > 128 ||
+      token.uid.trim().length === 0 ||
+      token.sub !== token.uid
+    ) {
       throw new AuthenticationError(AuthenticationErrorCode.INVALID_IDENTITY);
     }
 
     if (typeof token.firebase !== 'object') {
-      throw new AuthenticationError(AuthenticationErrorCode.INVALID_IDENTITY)
+      throw new AuthenticationError(AuthenticationErrorCode.INVALID_IDENTITY);
     }
 
     if (token.firebase.tenant !== undefined) {
-      throw new AuthenticationError(
-        AuthenticationErrorCode.INVALID_IDENTITY,
-      );
+      throw new AuthenticationError(AuthenticationErrorCode.INVALID_IDENTITY);
     }
 
     this.assertTimestamp(token.iat);
@@ -75,17 +82,13 @@ export class FirebaseAuthenticationAdapter implements AuthenticationProvider {
     this.assertTimestamp(token.auth_time);
 
     if (token.exp <= token.iat || token.auth_time > token.iat) {
-      throw new AuthenticationError(AuthenticationErrorCode.INVALID_IDENTITY)
+      throw new AuthenticationError(AuthenticationErrorCode.INVALID_IDENTITY);
     }
   }
 
-  private assertTimestamp(
-    value: unknown
-  ): asserts value is number {
-    if (
-      typeof value !== 'number' || !Number.isSafeInteger(value) || value <= 0
-    ) {
-      throw new AuthenticationError(AuthenticationErrorCode.INVALID_IDENTITY)
+  private assertTimestamp(value: unknown): asserts value is number {
+    if (typeof value !== 'number' || !Number.isSafeInteger(value) || value <= 0) {
+      throw new AuthenticationError(AuthenticationErrorCode.INVALID_IDENTITY);
     }
   }
 
@@ -179,12 +182,7 @@ export class FirebaseAuthenticationAdapter implements AuthenticationProvider {
     try {
       const url = new URL(value);
 
-      if (
-        url.protocol !== 'https:' ||
-        !url.hostname ||
-        url.username ||
-        url.password
-      ) {
+      if (url.protocol !== 'https:' || !url.hostname || url.username || url.password) {
         return null;
       }
 

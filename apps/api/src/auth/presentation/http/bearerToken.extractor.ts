@@ -1,7 +1,10 @@
-import { AuthenticationErrorCode } from "@stagegate/contracts";
+import { AuthenticationErrorCode } from '@stagegate/contracts';
 
-import { AuthenticationError } from "../../domain/errors/authentication.errors";
-import { assertIdTokenFormat, MAX_AUTHORIZATION_HEADER_LENGTH } from "../../domain/policies/authentication.policy";
+import { AuthenticationError } from '../../domain/errors/authentication.errors';
+import {
+  assertIdTokenFormat,
+  MAX_AUTHORIZATION_HEADER_LENGTH,
+} from '../../domain/policies/authentication.policy';
 
 export type AuthorizationHeader = string | readonly string[] | undefined;
 
@@ -10,13 +13,13 @@ const BEARER_PATTERN = /^Bearer +([A-Za-z0-9_.-]+)$/i;
 export interface AuthenticationHttpRequest {
   readonly headers: {
     readonly authorization?: AuthorizationHeader;
-  }
+  };
   readonly rawHeaders?: readonly string[];
 }
 
 export const extractBearerToken = (authorization: AuthorizationHeader): string => {
   if (authorization === undefined) {
-    throw new AuthenticationError(AuthenticationErrorCode.AUTHORIZATION_HEADER_MISSING)
+    throw new AuthenticationError(AuthenticationErrorCode.AUTHORIZATION_HEADER_MISSING);
   }
 
   if (typeof authorization !== 'string' || authorization.length > MAX_AUTHORIZATION_HEADER_LENGTH) {
@@ -26,7 +29,7 @@ export const extractBearerToken = (authorization: AuthorizationHeader): string =
   const match = BEARER_PATTERN.exec(authorization);
 
   if (!match?.[1]) {
-    throw new AuthenticationError(AuthenticationErrorCode.AUTHORIZATION_HEADER_INVALID)
+    throw new AuthenticationError(AuthenticationErrorCode.AUTHORIZATION_HEADER_INVALID);
   }
 
   const token = match[1];
@@ -34,22 +37,16 @@ export const extractBearerToken = (authorization: AuthorizationHeader): string =
   assertIdTokenFormat(token);
 
   return token;
-}
+};
 
 export const extractRequestBearerToken = (request: AuthenticationHttpRequest): string => {
   if (request.rawHeaders) {
     let authorizationCount = 0;
 
-    for (
-      let index = 0;
-      index < request.rawHeaders.length;
-      index += 2
-    ) {
+    for (let index = 0; index < request.rawHeaders.length; index += 2) {
       const headerName = request.rawHeaders[index];
 
-      if (
-        headerName?.toLowerCase() === 'authorization'
-      ) {
+      if (headerName?.toLowerCase() === 'authorization') {
         authorizationCount += 1;
       }
     }
@@ -59,5 +56,5 @@ export const extractRequestBearerToken = (request: AuthenticationHttpRequest): s
     }
   }
 
-  return extractBearerToken(request.headers.authorization)
-}
+  return extractBearerToken(request.headers.authorization);
+};

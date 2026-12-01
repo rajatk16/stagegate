@@ -1,6 +1,6 @@
 export enum FirebaseSignInProvider {
   PASSWORD = 'password',
-  GOOGLE = 'google.com'
+  GOOGLE = 'google.com',
 }
 
 declare const verifiedIdentityBrand: unique symbol;

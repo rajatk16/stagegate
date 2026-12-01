@@ -82,19 +82,13 @@ const resolvePublicError = (exception: unknown, status: number): ApiError => {
   };
 };
 
-const extractExplicitErrorCode = (response: unknown,): string | undefined => {
-  if (
-    typeof response !== 'object' ||
-    response === null ||
-    !('code' in response)
-  ) {
+const extractExplicitErrorCode = (response: unknown): string | undefined => {
+  if (typeof response !== 'object' || response === null || !('code' in response)) {
     return undefined;
   }
 
-  return typeof response.code === 'string'
-    ? response.code
-    : undefined;
-}
+  return typeof response.code === 'string' ? response.code : undefined;
+};
 
 @Catch()
 @Injectable()

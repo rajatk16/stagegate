@@ -12,7 +12,14 @@ import { HealthModule } from './health/modules/health.module';
 import { UsersModule } from './users';
 
 @Module({
-  imports: [AppConfigModule, RequestContextModule, HealthModule, FirebaseModule, UsersModule, AuthModule],
+  imports: [
+    AppConfigModule,
+    RequestContextModule,
+    HealthModule,
+    FirebaseModule,
+    UsersModule,
+    AuthModule,
+  ],
   providers: [
     AppConfigService,
     {

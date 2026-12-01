@@ -1,12 +1,10 @@
-import { HttpException, HttpStatus } from "@nestjs/common";
+import { HttpException, HttpStatus } from '@nestjs/common';
 
-import { AuthenticationErrorCode } from "@stagegate/contracts";
+import { AuthenticationErrorCode } from '@stagegate/contracts';
 
-import { AuthenticationError } from "../../domain/errors/authentication.errors";
+import { AuthenticationError } from '../../domain/errors/authentication.errors';
 
-const AUTHENTICATION_HTTP_STATUS: Readonly<
-  Record<AuthenticationErrorCode, HttpStatus>
-> = {
+const AUTHENTICATION_HTTP_STATUS: Readonly<Record<AuthenticationErrorCode, HttpStatus>> = {
   [AuthenticationErrorCode.AUTHORIZATION_HEADER_MISSING]: HttpStatus.UNAUTHORIZED,
   [AuthenticationErrorCode.AUTHORIZATION_HEADER_INVALID]: HttpStatus.UNAUTHORIZED,
   [AuthenticationErrorCode.INVALID_ID_TOKEN]: HttpStatus.UNAUTHORIZED,
@@ -29,18 +27,16 @@ export const toAuthenticationHttpException = (error: AuthenticationError): HttpE
     {
       statusCode: status,
       code: error.code,
-      message: error.message
+      message: error.message,
     },
-    status
+    status,
   );
-}
+};
 
-export const rethrowAuthenticationHttpError = (
-  error: unknown
-): never => {
+export const rethrowAuthenticationHttpError = (error: unknown): never => {
   if (error instanceof AuthenticationError) {
     throw toAuthenticationHttpException(error);
   }
 
   throw error;
-}
+};
