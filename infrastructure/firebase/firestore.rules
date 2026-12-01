@@ -2,6 +2,19 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    match /users/{userId} {
+      allow read, write: if false;
+    }
+
+    match /authUsers/{identityId} {
+      allow read, write: if false;
+    }
+
+    match /userEmails/{emailId} {
+      allow read, write: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
