@@ -66,14 +66,28 @@ const resolvePublicError = (exception: unknown, status: number): ApiError => {
     };
   }
 
+  const explicitCode =
+    exception instanceof HttpException
+      ? extractExplicitErrorCode(exception.getResponse())
+      : undefined;
+
   return {
     code:
+      explicitCode ??
       HTTP_ERROR_CODES[status] ??
       (status >= 500 ? ERROR_CODES.INTERNAL_SERVER_ERROR : ERROR_CODES.HTTP_ERROR),
     message:
       PUBLIC_MESSAGES[status] ??
       (status >= 500 ? 'An unexpected error occurred' : 'The request could not be completed.'),
   };
+};
+
+const extractExplicitErrorCode = (response: unknown): string | undefined => {
+  if (typeof response !== 'object' || response === null || !('code' in response)) {
+    return undefined;
+  }
+
+  return typeof response.code === 'string' ? response.code : undefined;
 };
 
 @Catch()
@@ -114,6 +128,10 @@ export class GlobalExceptionFilter implements ExceptionFilter<unknown> {
     };
 
     httpAdapter.setHeader(response, REQUEST_ID_HEADER, requestId);
+
+    if (status === 401) {
+      httpAdapter.setHeader(response, 'WWW-Authenticate', 'Bearer');
+    }
 
     httpAdapter.reply(response, body, status);
   }
