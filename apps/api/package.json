@@ -15,7 +15,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "devDependencies": {
-    "@nestjs/cli": "12.0.13",
+    "@nestjs/cli": "12.0.15",
     "@stagegate/eslint-config": "*",
     "@stagegate/typescript-config": "*",
     "@types/express": "5.0.6",

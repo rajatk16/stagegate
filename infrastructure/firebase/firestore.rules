@@ -7,11 +7,11 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    match /authUsers/{identityId} {
+    match /authUsers/{firebaseUid} {
       allow read, write: if false;
     }
 
-    match /userEmails/{emailId} {
+    match /userEmails/{emailKey} {
       allow read, write: if false;
     }
 
