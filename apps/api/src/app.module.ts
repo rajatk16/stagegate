@@ -9,6 +9,7 @@ import { AppConfigModule } from './config/modules/appConfig.module';
 import { AppConfigService } from './config/services/appConfig.service';
 import { FirebaseModule } from './firebase/modules/firebase.module';
 import { HealthModule } from './health/modules/health.module';
+import { IdentityModule } from './identity';
 import { UsersModule } from './users';
 
 @Module({
@@ -19,6 +20,7 @@ import { UsersModule } from './users';
     FirebaseModule,
     UsersModule,
     AuthModule,
+    IdentityModule,
   ],
   providers: [
     AppConfigService,

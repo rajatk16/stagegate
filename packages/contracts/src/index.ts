@@ -8,3 +8,4 @@ export * from './http/apiResponse.js';
 export * from './health/health.contract.js';
 export * from './users/index.js';
 export * from './auth/index.js';
+export * from './identity/index.js';
