@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
-import { Environment } from '../schemas/env.schema';
+import { Environment } from '../schemas';
 
 type RequiredEnvironmentKey = {
   [K in keyof Environment]-?: undefined extends Environment[K] ? never : K;

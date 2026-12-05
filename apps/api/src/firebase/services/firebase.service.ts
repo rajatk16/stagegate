@@ -10,8 +10,8 @@ import {
 import { getAuth, type Auth } from 'firebase-admin/auth';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
 
-import { FirebaseConfig } from '../config/firebase.config';
-import { FIREBASE_APP_NAME } from '../constants/firebase.constants';
+import { FirebaseConfig } from '../config';
+import { FIREBASE_APP_NAME } from '../constants';
 
 @Injectable()
 export class FirebaseService implements OnApplicationShutdown {

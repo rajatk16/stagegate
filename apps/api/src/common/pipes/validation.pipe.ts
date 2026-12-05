@@ -1,9 +1,9 @@
 import { HttpStatus, ValidationPipe } from '@nestjs/common';
 
-import { ERROR_CODES } from '../constants/errorCodes';
-import { ApiException } from '../exceptions/api.exception';
+import { ERROR_CODES } from '../constants';
+import { ApiException } from '../exceptions';
 
-import type { ValidationErrorDetail } from '../interfaces/apiResponse.interface';
+import type { ValidationErrorDetail } from '../types';
 import type { ValidationError } from '@nestjs/common';
 
 export const flattenValidationErrors = (

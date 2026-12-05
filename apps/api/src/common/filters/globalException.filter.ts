@@ -13,28 +13,10 @@ import { HttpAdapterHost } from '@nestjs/core';
 
 import { ApiErrorResponse } from '@stagegate/contracts';
 
-import { ERROR_CODES, HTTP_ERROR_CODES } from '../constants/errorCodes';
-import { ApiException } from '../exceptions/api.exception';
-import { ApiError } from '../interfaces/apiResponse.interface';
-import { REQUEST_ID_HEADER } from '../middlewares/requestContext.middleware';
-import { RequestContextService } from '../services/requestContext.service';
-
-const PUBLIC_MESSAGES: Readonly<Record<number, string>> = {
-  400: 'The request is invalid.',
-  401: 'Authentication is required.',
-  403: 'Access to this resource is forbidden.',
-  404: 'The requested resource was not found.',
-  405: 'The HTTP method is not allowed.',
-  409: 'The request conflicts with the current resource state.',
-  413: 'The request payload is too large.',
-  415: 'The request media type is unsupported.',
-  422: 'The request could not be processed.',
-  429: 'Too many requests. Try again later.',
-  500: 'An unexpected error occurred.',
-  502: 'An upstream service returned an invalid response.',
-  503: 'The service is temporarily unavailable.',
-  504: 'An upstream service timed out.',
-};
+import { ERROR_CODES, HTTP_ERROR_CODES, PUBLIC_MESSAGES, REQUEST_ID_HEADER } from '../constants';
+import { ApiException } from '../exceptions';
+import { RequestContextService } from '../services';
+import { ApiError } from '../types';
 
 const normalizeStatus = (status: number): number =>
   Number.isInteger(status) && status >= 400 && status <= 599

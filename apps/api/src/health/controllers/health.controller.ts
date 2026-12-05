@@ -1,14 +1,16 @@
 import { Controller, Get, Header, HttpStatus, Res, VERSION_NEUTRAL } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 
-import { RawResponse } from '../../common/decorators/rawResponse.decorator';
-import { HealthResponseDto } from '../dtos/healthResponse.dto';
-import { HealthService } from '../services/health.service';
+import { Public } from '../../auth';
+import { RawResponse } from '../../common';
+import { HealthResponseDto } from '../dtos';
+import { HealthService } from '../services';
 
 import type { Response } from 'express';
 
 @ApiTags('Health')
 @RawResponse()
+@Public()
 @Controller({
   path: 'health',
   version: VERSION_NEUTRAL,

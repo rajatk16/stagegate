@@ -1,15 +1,10 @@
 import { applyDecorators, HttpStatus } from '@nestjs/common';
 import { ApiExtraModels, ApiResponse, getSchemaPath } from '@nestjs/swagger';
 
-import { ApiSuccessResponseDto } from '../dtos/apiResponse.dto';
+import { ApiSuccessResponseDto } from '../dtos';
 
+import type { ApiEnvelopeOptions } from '../types';
 import type { Type } from '@nestjs/common';
-
-interface ApiEnvelopeOptions {
-  status?: number;
-  description?: string;
-  isArray?: boolean;
-}
 
 export const ApiEnvelope = <T>(model: Type<T>, options: ApiEnvelopeOptions = {}) => {
   const modelReference = {

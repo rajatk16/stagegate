@@ -2,9 +2,8 @@ import { RequestMethod, VersioningType } from '@nestjs/common';
 import { json, urlencoded } from 'express';
 import helmet from 'helmet';
 
-import { RequestContextMiddleware } from './common/middlewares/requestContext.middleware';
-import { createValidationPipe } from './common/pipes/validation.pipe';
-import { AppConfigService } from './config/services/appConfig.service';
+import { RequestContextMiddleware, createValidationPipe } from './common';
+import { AppConfigService } from './config';
 import { configureSwagger } from './swagger/configs/swagger.config';
 
 import type { NestExpressApplication } from '@nestjs/platform-express';

@@ -1,6 +1,6 @@
-import { FirebaseConfig } from '../config/firebase.config';
-import { FIREBASE_APP, FIREBASE_AUTH, FIRESTORE } from '../constants/firebase.constants';
-import { FirebaseService } from '../services/firebase.service';
+import { FirebaseConfig } from '../config';
+import { FIREBASE_APP, FIREBASE_AUTH, FIRESTORE } from '../constants';
+import { FirebaseService } from '../services';
 
 import type { Provider } from '@nestjs/common';
 import type { App } from 'firebase-admin/app';

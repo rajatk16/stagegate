@@ -2,9 +2,9 @@ import { CallHandler, ExecutionContext, Injectable, NestInterceptor } from '@nes
 import { Reflector } from '@nestjs/core';
 import { map, Observable } from 'rxjs';
 
-import { RAW_RESPONSE_KEY } from '../decorators/rawResponse.decorator';
-import { ApiSuccessResponse } from '../interfaces/apiResponse.interface';
-import { RequestContextService } from '../services/requestContext.service';
+import { RAW_RESPONSE_KEY } from '../constants';
+import { RequestContextService } from '../services';
+import { ApiSuccessResponse } from '../types';
 
 @Injectable()
 export class ResponseInterceptor implements NestInterceptor<unknown, unknown> {

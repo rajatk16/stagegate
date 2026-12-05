@@ -2,11 +2,10 @@ import { randomUUID } from 'node:crypto';
 
 import { Injectable, NestMiddleware } from '@nestjs/common';
 
-import { RequestContextService } from '../services/requestContext.service';
+import { REQUEST_ID_HEADER } from '../constants';
+import { RequestContextService } from '../services';
 
 import type { Request, Response, NextFunction } from 'express';
-
-export const REQUEST_ID_HEADER = 'x-request-id';
 
 @Injectable()
 export class RequestContextMiddleware implements NestMiddleware {

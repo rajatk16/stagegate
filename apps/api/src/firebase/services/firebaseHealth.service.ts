@@ -1,18 +1,10 @@
 import { Injectable } from '@nestjs/common';
 
-import { FirebaseConfig } from '../config/firebase.config';
-import { FIREBASE_HEALTH_DOCUMENT } from '../constants/firebase.constants';
+import { FirebaseConfig } from '../config';
+import { FIREBASE_HEALTH_DOCUMENT } from '../constants';
+import { DependencyStatus, FirebaseHealthResult } from '../types';
 
 import { FirebaseService } from './firebase.service';
-
-export type DependencyStatus = 'up' | 'down';
-
-export interface FirebaseHealthResult {
-  firestore: DependencyStatus;
-  auth: DependencyStatus;
-  healthy: boolean;
-  checkedAt: number;
-}
 
 type Dependency = 'firestore' | 'auth';
 

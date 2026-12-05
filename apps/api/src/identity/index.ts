@@ -1,3 +1,8 @@
-export { IdentityModule } from './identity.module';
-export { IdentityActivationService } from './application/identityActivation.service';
-export { IdentityError } from './domain/identity.errors';
+export * from './constants';
+export * from './controllers';
+export * from './dtos';
+export * from './errors';
+export * from './identity.module';
+export * from './mappers';
+export * from './policies';
+export * from './services';

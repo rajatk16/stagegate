@@ -2,7 +2,7 @@ import { Logger, ShutdownSignal } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 
 import { AppModule } from './app.module';
-import { AppConfigService } from './config/services/appConfig.service';
+import { AppConfigService } from './config';
 import { configureApp } from './configureApp';
 
 import type { NestExpressApplication } from '@nestjs/platform-express';
