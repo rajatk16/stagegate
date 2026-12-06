@@ -1,9 +1,6 @@
 import { z } from 'zod';
 
-import {
-  firebaseEnvironmentSchema,
-  validateFirebaseEnvironment,
-} from '../../firebase/firebase.environment';
+import { firebaseEnvironmentSchema, validateFirebaseEnvironment } from '../../firebase';
 
 const booleanString = z.enum(['true', 'false']).transform((value) => value === 'true');
 

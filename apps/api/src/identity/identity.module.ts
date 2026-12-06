@@ -3,8 +3,8 @@ import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth';
 import { UsersModule } from '../users';
 
-import { IdentityActivationService } from './application/identityActivation.service';
-import { IdentityController } from './presentation/http/identity.controller';
+import { IdentityController } from './controllers';
+import { IdentityActivationService } from './services';
 
 @Module({
   imports: [AuthModule, UsersModule],

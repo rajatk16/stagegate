@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
 
-import { FirebaseModule } from '../firebase/modules/firebase.module';
+import { FirebaseModule } from '../firebase/firebase.module';
 
-import { UsersService } from './application/users.service';
-import { FirestoreUserRepository } from './infrastructure/firestore/firestoreUser.repository';
-import { USER_REPOSITORY } from './users.tokens';
+import { USER_REPOSITORY } from './constants';
+import { FirestoreUserRepository } from './repositories/firestoreUser.repository';
+import { UsersService } from './services/users.service';
 
 @Module({
   imports: [FirebaseModule],

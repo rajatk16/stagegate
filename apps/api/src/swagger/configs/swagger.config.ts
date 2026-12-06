@@ -1,8 +1,8 @@
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
-import { ApiErrorResponseDto } from '../../common/dtos/apiResponse.dto';
+import { ApiErrorResponseDto } from '../../common';
 
-import type { AppConfigService } from '../../config/services/appConfig.service';
+import type { AppConfigService } from '../../config';
 import type { INestApplication } from '@nestjs/common';
 
 export const configureSwagger = (app: INestApplication, config: AppConfigService): void => {

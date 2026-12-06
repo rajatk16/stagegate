@@ -5,8 +5,8 @@ import {
   OnModuleDestroy,
 } from '@nestjs/common';
 
-import { FirebaseHealthService } from '../../firebase/services/firebaseHealth.service';
-import { HealthResponseDto } from '../dtos/healthResponse.dto';
+import { FirebaseHealthService } from '../../firebase';
+import { HealthResponseDto } from '../dtos';
 
 @Injectable()
 export class HealthService
