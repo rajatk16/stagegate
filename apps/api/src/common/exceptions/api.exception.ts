@@ -1,14 +1,6 @@
 import { HttpException } from '@nestjs/common';
 
-import type { ValidationErrorDetail } from '../interfaces/apiResponse.interface';
-
-export interface ApiExceptionOptions {
-  status: number;
-  code: string;
-  message: string;
-  details?: ValidationErrorDetail[];
-  cause?: unknown;
-}
+import type { ApiExceptionOptions, ValidationErrorDetail } from '../types';
 
 export class ApiException extends HttpException {
   readonly code: string;

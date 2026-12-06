@@ -2,13 +2,10 @@ import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 
 import { AuthModule } from './auth';
-import { GlobalExceptionFilter } from './common/filters/globalException.filter';
-import { ResponseInterceptor } from './common/interceptors/response.interceptor';
-import { RequestContextModule } from './common/modules/requestContext.module';
-import { AppConfigModule } from './config/modules/appConfig.module';
-import { AppConfigService } from './config/services/appConfig.service';
-import { FirebaseModule } from './firebase/modules/firebase.module';
-import { HealthModule } from './health/modules/health.module';
+import { RequestContextModule, GlobalExceptionFilter, ResponseInterceptor } from './common';
+import { AppConfigModule, AppConfigService } from './config';
+import { FirebaseModule } from './firebase';
+import { HealthModule } from './health';
 import { IdentityModule } from './identity';
 import { UsersModule } from './users';
 

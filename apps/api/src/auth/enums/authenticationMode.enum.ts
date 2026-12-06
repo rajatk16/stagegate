@@ -1,0 +1,5 @@
+export enum AuthenticationMode {
+  PUBLIC = 'PUBLIC',
+  IDENTITY_ONLY = 'IDENTITY_ONLY',
+  AUTHENTICATED = 'AUTHENTICATED',
+}

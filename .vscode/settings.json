@@ -32,6 +32,7 @@
   ],
 
   "prettier.requireConfig": true,
+  "prettier.configPath": "prettier.config.mjs",
 
   "[markdown]": {
     "files.trimTrailingWhitespace": false

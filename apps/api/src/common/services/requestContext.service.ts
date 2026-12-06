@@ -2,10 +2,7 @@ import { AsyncLocalStorage } from 'async_hooks';
 
 import { Injectable } from '@nestjs/common';
 
-export interface RequestContext {
-  readonly requestId: string;
-  readonly startedAt: number;
-}
+import { RequestContext } from '../types';
 
 @Injectable()
 export class RequestContextService {

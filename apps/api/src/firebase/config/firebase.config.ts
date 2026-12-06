@@ -1,24 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
-import { AppConfigService } from '../../config/services/appConfig.service';
-
-interface FirebaseBaseConfig {
-  projectId: string;
-  healthTimeoutMs: number;
-  healthCacheTtlMs: number;
-}
-
-export interface FirebaseEmulatorConfig extends FirebaseBaseConfig {
-  mode: 'emulator';
-  firestoreHost: string;
-  authHost: string;
-}
-
-export interface FirebaseCloudConfig extends FirebaseBaseConfig {
-  mode: 'cloud';
-}
-
-export type FirebaseRunTimeConfig = FirebaseEmulatorConfig | FirebaseCloudConfig;
+import { AppConfigService } from '../../config';
+import { FirebaseBaseConfig, FirebaseRunTimeConfig } from '../types';
 
 @Injectable()
 export class FirebaseConfig {

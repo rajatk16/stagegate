@@ -1,0 +1,82 @@
+import { Injectable } from '@nestjs/common';
+
+import {
+  AuthenticatedUser,
+  IdentityErrorCode,
+  SessionErrorCode,
+  UserStatus,
+} from '@stagegate/contracts';
+
+import { UserDomainError, UserErrorCode, UsersService } from '../../users';
+import { SessionError } from '../errors';
+import { VerifiedFirebaseIdentity } from '../types';
+
+@Injectable()
+export class AuthenticatedUserService {
+  constructor(private readonly usersService: UsersService) {}
+
+  async resolve(identity: VerifiedFirebaseIdentity): Promise<AuthenticatedUser> {
+    let user: Awaited<ReturnType<UsersService['findByFirebaseUid']>>;
+
+    try {
+      user = await this.usersService.findByFirebaseUid(identity.uid);
+    } catch (error) {
+      throw this.mapResolutionError(error);
+    }
+
+    if (!user) {
+      throw new SessionError(SessionErrorCode.IDENTITY_NOT_ACTIVATED);
+    }
+
+    if (user.email.toString() !== identity.email) {
+      throw new SessionError(IdentityErrorCode.IDENTITY_CONFLICT);
+    }
+
+    switch (user.status) {
+      case UserStatus.ACTIVE:
+        break;
+      case UserStatus.SUSPENDED:
+        throw new SessionError(IdentityErrorCode.ACCOUNT_SUSPENDED);
+      case UserStatus.DELETED:
+        throw new SessionError(IdentityErrorCode.ACCOUNT_DELETED);
+      case UserStatus.DEACTIVATED:
+        throw new SessionError(IdentityErrorCode.ACCOUNT_INACTIVE);
+    }
+
+    return Object.freeze({
+      userId: user.id.toString(),
+      email: user.email.toString(),
+      displayName: user.displayName,
+      avatarUrl: user.avatarUrl,
+      status: UserStatus.ACTIVE,
+    });
+  }
+
+  private mapResolutionError(error: unknown): SessionError {
+    if (error instanceof UserDomainError) {
+      switch (error.code) {
+        case UserErrorCode.IDENTITY_CONFLICT:
+        case UserErrorCode.EMAIL_ALREADY_IN_USE:
+          return new SessionError(IdentityErrorCode.IDENTITY_CONFLICT, { cause: error });
+        case UserErrorCode.PERSISTENCE_FAILURE:
+        case UserErrorCode.CONCURRENT_MODIFICATION:
+          return new SessionError(SessionErrorCode.SESSION_RESOLUTION_UNAVAILABLE, {
+            cause: error,
+          });
+        case UserErrorCode.DATA_INTEGRITY_VIOLATION:
+        case UserErrorCode.INVALID_AUTH_IDENTITY:
+        case UserErrorCode.INVALID_AVATAR_URL:
+        case UserErrorCode.INVALID_DISPLAY_NAME:
+        case UserErrorCode.INVALID_EMAIL:
+        case UserErrorCode.INVALID_STATUS_TRANSITION:
+        case UserErrorCode.INVALID_USER_ID:
+        case UserErrorCode.INVALID_USER_STATE:
+        case UserErrorCode.USER_ALREADY_EXISTS:
+        case UserErrorCode.USER_NOT_FOUND:
+          break;
+      }
+    }
+
+    return new SessionError(SessionErrorCode.SESSION_RESOLUTION_FAILED, { cause: error });
+  }
+}
