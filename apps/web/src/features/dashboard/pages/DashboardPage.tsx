@@ -1,10 +1,7 @@
 import { Building2, CalendarDays, ClipboardList, UsersRound } from 'lucide-react';
 
-import { EmptyState } from '@/components/common/EmptyState';
-import { PageHeader } from '@/components/common/PageHeader';
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
-
-import { ApiStatusCard } from '../health/ApiStatusCard';
+import { EmptyState, PageHeader } from '@/components/common';
+import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui';
 
 const upcomingModules = [
   {
@@ -46,7 +43,6 @@ export const DashboardPage = () => (
           </CardHeader>
         </Card>
       ))}
-      {import.meta.env.DEV ? <ApiStatusCard /> : null}
     </div>
 
     <EmptyState

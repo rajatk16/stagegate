@@ -2,9 +2,8 @@ import { Mic2 } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { paths } from '@/app/router/paths';
-import { EmptyState } from '@/components/common/EmptyState';
-import { PageHeader } from '@/components/common/PageHeader';
-import { Button } from '@/components/ui/Button';
+import { EmptyState, PageHeader } from '@/components/common';
+import { Button } from '@/components/ui';
 
 export function SpeakerDashboardPage() {
   return (

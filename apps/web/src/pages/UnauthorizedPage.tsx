@@ -2,7 +2,7 @@ import { ShieldAlert } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { paths } from '@/app/router/paths';
-import { Button } from '@/components/ui/Button';
+import { Button } from '@/components/ui';
 
 export const UnauthorizedPage = () => (
   <div className="flex min-h-[65vh] items-center justify-center px-6 py-16">

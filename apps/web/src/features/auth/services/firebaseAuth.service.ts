@@ -1,0 +1,211 @@
+import {
+  applyActionCode,
+  confirmPasswordReset,
+  createUserWithEmailAndPassword,
+  EmailAuthProvider,
+  GoogleAuthProvider,
+  linkWithCredential,
+  linkWithPopup,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup,
+  reload,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  updateProfile,
+  verifyPasswordResetCode,
+  type User,
+} from 'firebase/auth';
+
+import { firebaseAuth, firebaseRuntimeConfig } from '@/lib/firebase';
+
+import { AuthClientError } from '../lib';
+
+import type { FirebaseIdentitySummary } from '../types';
+
+const requireCurrentUser = (): User => {
+  const user = firebaseAuth.currentUser;
+
+  if (!user) {
+    throw new AuthClientError('AUTH_SESSION_CHANGED');
+  }
+
+  return user;
+};
+
+const assertCurrentUser = (expected: User): void => {
+  if (firebaseAuth.currentUser !== expected) {
+    throw new AuthClientError('AUTH_SESSION_CHANGED');
+  }
+};
+
+const createGoogleProvider = () => {
+  const provider = new GoogleAuthProvider();
+
+  provider.setCustomParameters({
+    prompt: 'select_account',
+  });
+
+  return provider;
+};
+
+export const summarizeFirebaseUser = (user: User): FirebaseIdentitySummary =>
+  Object.freeze({
+    uid: user.uid,
+    email: user.email,
+    emailVerified: user.emailVerified,
+    providers: Object.freeze(user.providerData.map((provider) => provider.providerId)),
+  });
+
+export const firebaseAuthService = {
+  async loginWithPassword(email: string, password: string): Promise<void> {
+    await signInWithEmailAndPassword(firebaseAuth, email.trim(), password);
+  },
+  async loginWithGoogle(): Promise<void> {
+    await signInWithPopup(firebaseAuth, createGoogleProvider());
+  },
+  async registerWithPassword(email: string, password: string, displayName: string): Promise<void> {
+    const credential = await createUserWithEmailAndPassword(firebaseAuth, email.trim(), password);
+
+    const user = credential.user;
+
+    assertCurrentUser(user);
+
+    await updateProfile(user, {
+      displayName: displayName.trim(),
+    });
+
+    assertCurrentUser(user);
+
+    await sendEmailVerification(user, {
+      url: `${firebaseRuntimeConfig.appOrigin}/auth/verify-email`,
+      handleCodeInApp: false,
+    });
+  },
+  async resendVerification(): Promise<void> {
+    const user = requireCurrentUser();
+
+    if (user.emailVerified) {
+      return;
+    }
+
+    await sendEmailVerification(user, {
+      url: `${firebaseRuntimeConfig.appOrigin}/auth/verify-email`,
+      handleCodeInApp: false,
+    });
+  },
+  async reloadCurrentUser(): Promise<User> {
+    const user = requireCurrentUser();
+
+    await reload(user);
+
+    assertCurrentUser(user);
+
+    await user.getIdToken(true);
+
+    assertCurrentUser(user);
+
+    return user;
+  },
+  async verifyEmailCode(code: string): Promise<void> {
+    await applyActionCode(firebaseAuth, code);
+  },
+  async requestPasswordReset(email: string): Promise<void> {
+    try {
+      await sendPasswordResetEmail(firebaseAuth, email.trim(), {
+        url: `${firebaseRuntimeConfig.appOrigin}/auth/login`,
+        handleCodeInApp: false,
+      });
+    } catch (error) {
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        error.code === 'auth/user-not-found'
+      ) {
+        return;
+      }
+      throw error;
+    }
+  },
+  async validatePasswordResetCode(code: string): Promise<void> {
+    await verifyPasswordResetCode(firebaseAuth, code);
+  },
+  async resetPassword(code: string, password: string): Promise<void> {
+    await confirmPasswordReset(firebaseAuth, code, password);
+  },
+  async reauthenticateWithPassword(password: string): Promise<void> {
+    const user = requireCurrentUser();
+
+    if (!user.email) {
+      throw new AuthClientError('EMAIL_REQUIRED');
+    }
+
+    const credential = EmailAuthProvider.credential(user.email, password);
+
+    await reauthenticateWithCredential(user, credential);
+
+    assertCurrentUser(user);
+
+    await user.getIdToken(true);
+  },
+  async reauthenticateWithGoogle(): Promise<void> {
+    const user = requireCurrentUser();
+
+    await reauthenticateWithPopup(user, createGoogleProvider());
+
+    assertCurrentUser(user);
+
+    await user.getIdToken(true);
+  },
+  async linkGoogle(): Promise<void> {
+    const user = requireCurrentUser();
+
+    if (!user.email || !user.emailVerified) {
+      throw new AuthClientError('EMAIL_NOT_VERIFIED');
+    }
+
+    const expectedEmail = user.email.trim().toLowerCase();
+
+    const provider = createGoogleProvider();
+
+    provider.setCustomParameters({
+      prompt: 'select_account',
+      login_hint: user.email,
+    });
+
+    await linkWithPopup(user, provider);
+
+    assertCurrentUser(user);
+
+    await reload(user);
+
+    assertCurrentUser(user);
+
+    if (user.email.trim().toLowerCase() !== expectedEmail) {
+      throw new AuthClientError('IDENTITY_CONFLICT');
+    }
+
+    await user.getIdToken(true);
+  },
+  async linkPassword(password: string): Promise<void> {
+    const user = requireCurrentUser();
+
+    if (!user.email || !user.emailVerified) {
+      throw new AuthClientError('EMAIL_NOT_VERIFIED');
+    }
+
+    const credential = EmailAuthProvider.credential(user.email, password);
+
+    await linkWithCredential(user, credential);
+
+    assertCurrentUser(user);
+
+    await user.getIdToken(true);
+  },
+  async logout(): Promise<void> {
+    await signOut(firebaseAuth);
+  },
+};

@@ -1,7 +1,6 @@
 import { FileText } from 'lucide-react';
 
-import { EmptyState } from '@/components/common/EmptyState';
-import { PageHeader } from '@/components/common/PageHeader';
+import { EmptyState, PageHeader } from '@/components/common';
 
 export const SpeakerProposalsPage = () => (
   <div className="space-y-8">
