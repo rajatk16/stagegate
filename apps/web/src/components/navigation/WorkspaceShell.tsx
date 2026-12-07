@@ -6,9 +6,8 @@ import { paths } from '@/app/router/paths';
 import { cn } from '@/lib/utils';
 import { usePreferencesStore } from '@/stores/preferences.store';
 
-import { StageGateLogo } from '../branding/StageGateLogo';
-import { RouteFocus } from '../common/RouteFocus';
-import { ThemeToggle } from '../common/ThemeToggle';
+import { StageGateLogo } from '../branding';
+import { RouteFocus, ThemeToggle } from '../common';
 import { Button } from '../ui/Button';
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '../ui/Sheet';
 

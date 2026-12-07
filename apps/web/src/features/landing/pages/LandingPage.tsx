@@ -9,8 +9,7 @@ import {
 import { Link } from 'react-router';
 
 import { paths } from '@/app/router/paths';
-import { Button } from '@/components/ui/Button';
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
+import { Button, Card, CardDescription, CardHeader, CardTitle } from '@/components/ui';
 
 const features = [
   {
