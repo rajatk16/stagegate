@@ -6,7 +6,7 @@ const MAX_QUERY_RETRIES = 2;
 
 const MAX_RETRY_DELAY_MS = 30000;
 
-export const shouldRetryQuery = (failureCount: number, error: unknown): boolean => {
+const shouldRetryQuery = (failureCount: number, error: unknown): boolean => {
   if (failureCount >= MAX_QUERY_RETRIES || !isApiError(error) || !error.isRetryable) {
     return false;
   }
@@ -18,7 +18,7 @@ export const shouldRetryQuery = (failureCount: number, error: unknown): boolean 
   return true;
 };
 
-export const getQueryRetryDelay = (
+const getQueryRetryDelay = (
   attemptIndex: number,
 
   error: unknown,

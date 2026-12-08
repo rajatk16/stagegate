@@ -1,24 +1,21 @@
 import { Layers3 } from 'lucide-react';
 import { Link } from 'react-router';
 
-import { cn } from '@/lib/utils';
-
-interface StageGateLogoProps {
-  compact?: boolean;
-  className?: string;
-  to?: string;
+interface Props {
+  href?: string;
+  collapsed?: boolean;
 }
 
-export const StageGateLogo = ({ compact = false, className, to = '/' }: StageGateLogoProps) => (
+export const StageGateLogo = ({ href = '/', collapsed }: Props) => (
   <Link
-    to={to}
+    to={href}
     aria-label="StageGate home"
-    className={cn('inline-flex items-center gap-2.5', className)}
+    className="inline-flex min-w-0 items-center gap-2.5 rounded-md font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
   >
     <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
       <Layers3 className="size-5" aria-hidden="true" />
     </span>
 
-    {!compact && <span className="text-lg font-bold tracking-tight">StageGate</span>}
+    {!collapsed && <span className="truncate text-lg tracking-tight">StageGate</span>}
   </Link>
 );

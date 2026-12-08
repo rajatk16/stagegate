@@ -19,6 +19,7 @@ import {
   type User,
 } from 'firebase/auth';
 
+import { paths } from '@/app/router/paths';
 import { firebaseAuth, firebaseRuntimeConfig } from '@/lib/firebase';
 
 import { AuthClientError } from '../lib';
@@ -80,7 +81,7 @@ export const firebaseAuthService = {
     assertCurrentUser(user);
 
     await sendEmailVerification(user, {
-      url: `${firebaseRuntimeConfig.appOrigin}/auth/verify-email`,
+      url: new URL(paths.auth.verifyEmail, firebaseRuntimeConfig.appOrigin).toString(),
       handleCodeInApp: false,
     });
   },
@@ -92,7 +93,7 @@ export const firebaseAuthService = {
     }
 
     await sendEmailVerification(user, {
-      url: `${firebaseRuntimeConfig.appOrigin}/auth/verify-email`,
+      url: new URL(paths.auth.verifyEmail, firebaseRuntimeConfig.appOrigin).toString(),
       handleCodeInApp: false,
     });
   },
@@ -115,7 +116,7 @@ export const firebaseAuthService = {
   async requestPasswordReset(email: string): Promise<void> {
     try {
       await sendPasswordResetEmail(firebaseAuth, email.trim(), {
-        url: `${firebaseRuntimeConfig.appOrigin}/auth/login`,
+        url: new URL(paths.auth.login, firebaseRuntimeConfig.appOrigin).toString(),
         handleCodeInApp: false,
       });
     } catch (error) {

@@ -1,6 +1,7 @@
-import { AlertCircle } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { isRouteErrorResponse, Link, useRouteError } from 'react-router';
 
+import { StageGateLogo } from '../branding';
 import { Button } from '../ui/Button';
 
 export const RouteErrorBoundary = () => {
@@ -16,36 +17,28 @@ export const RouteErrorBoundary = () => {
         : 'Unable to load this page.';
 
   return (
-    <main
-      id="main-content"
-      tabIndex={-1}
-      className="flex min-h-[60vh] items-center justify-center p-6"
-    >
-      <div role="alert" className="max-w-md space-y-4 text-center">
-        <AlertCircle className="mx-auto size-12 text-destructive" aria-hidden="true" />
-
-        <p className="text-sm font-medium text-muted-foreground">Error {status}</p>
-
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-background px-4 text-center text-foreground">
+      <StageGateLogo />
+      <AlertTriangle className="size-10 text-muted-foreground" aria-hidden="true" />
+      <div role="alert" className="space-y-2">
+        <p className="text-sm text-muted-foreground">Error {status}</p>
         <h1 className="text-2xl font-semibold">{title}</h1>
-
-        <p className="text-muted-foreground">
-          The requested page could not be displayed. Return home or reload the page.
+        <p className="max-w-md text-sm text-muted-foreground">
+          Please return to StageGate or reload the application to try again.
         </p>
-
-        <div className="flex flex-wrap justify-center gap-3">
-          <Button asChild>
-            <Link to="/">Return home</Link>
-          </Button>
-
-          <Button
-            variant="outline"
-            onClick={() => {
-              window.location.reload();
-            }}
-          >
-            Reload page
-          </Button>
-        </div>
+      </div>
+      <div className="flex flex-wrap justify-center gap-2">
+        <Button
+          variant="outline"
+          onClick={() => {
+            window.location.reload();
+          }}
+        >
+          Reload application
+        </Button>
+        <Button asChild>
+          <Link to="/">Return home</Link>
+        </Button>
       </div>
     </main>
   );

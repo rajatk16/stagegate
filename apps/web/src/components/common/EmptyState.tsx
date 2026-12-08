@@ -13,11 +13,8 @@ export const EmptyState = ({ icon: Icon, ...props }: Props) => (
     <div className="mb-4 flex size-12 items-center justify-center rounded-xl bg-muted">
       <Icon className="size-6 text-muted-foreground" aria-hidden="true" />
     </div>
-
     <h2 className="text-lg font-semibold">{props.title}</h2>
-
     <p className="mt-2 max-w-md text-sm text-muted-foreground">{props.description}</p>
-
     {props.action && <div className="mt-6">{props.action}</div>}
   </div>
 );

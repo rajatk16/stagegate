@@ -1,85 +1,65 @@
-import z from 'zod';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 
-export const PREFERENCES_STORAGE_KEY = 'stagegate:preferences';
-
-export const themeSchema = z.enum(['light', 'dark', 'system']);
-
-export type Theme = z.infer<typeof themeSchema>;
-
-const persistedPreferencesSchema = z.object({
-  theme: themeSchema,
-  sidebarCollapsed: z.boolean(),
-});
-
+export type Theme = 'system' | 'light' | 'dark';
 interface PreferencesState {
   theme: Theme;
-  sidebarCollapsed: boolean;
-}
-
-interface PreferencesActions {
   setTheme: (theme: Theme) => void;
+  sidebarCollapsed: boolean;
   setSidebarCollapsed: (collapsed: boolean) => void;
   toggleSidebar: () => void;
-  resetPreferences: () => void;
+  resetLayout: () => void;
 }
 
-type PreferencesStore = PreferencesState & PreferencesActions;
-
-const defaultPreferences: PreferencesState = {
-  theme: 'system',
-  sidebarCollapsed: false,
-};
-
-export const usePreferencesStore = create<PreferencesStore>()(
+export const usePreferencesStore = create<PreferencesState>()(
   persist(
     (set) => ({
-      ...defaultPreferences,
-      setTheme: (theme) => {
-        set({ theme });
-      },
-      setSidebarCollapsed: (sidebarCollapsed) => {
-        set({ sidebarCollapsed });
+      sidebarCollapsed: false,
+      setSidebarCollapsed: (collapsed) => {
+        set({
+          sidebarCollapsed: collapsed,
+        });
       },
       toggleSidebar: () => {
         set((state) => ({
           sidebarCollapsed: !state.sidebarCollapsed,
         }));
       },
-      resetPreferences: () => {
-        set(defaultPreferences);
+      theme: 'system',
+      setTheme: (theme) => {
+        set({
+          theme,
+        });
+      },
+      resetLayout: () => {
+        set({
+          sidebarCollapsed: false,
+        });
       },
     }),
     {
-      name: PREFERENCES_STORAGE_KEY,
+      name: 'stagegate-layout-preferences',
       version: 1,
-
       storage: createJSONStorage(() => localStorage),
-
       partialize: (state) => ({
         theme: state.theme,
         sidebarCollapsed: state.sidebarCollapsed,
       }),
-
       merge: (persistedState, currentState) => {
-        const result = persistedPreferencesSchema.safeParse(persistedState);
-
-        if (!result.success) {
-          return currentState;
-        }
-
+        const persisted = persistedState as Partial<PreferencesState> | undefined;
         return {
           ...currentState,
-          ...result.data,
+          sidebarCollapsed:
+            typeof persisted?.sidebarCollapsed === 'boolean'
+              ? persisted.sidebarCollapsed
+              : currentState.sidebarCollapsed,
+          theme: typeof persisted?.theme === 'string' ? persisted.theme : currentState.theme,
         };
-      },
-
-      migrate: (persistedState) => {
-        const result = persistedPreferencesSchema.safeParse(persistedState);
-
-        return result.success ? result.data : defaultPreferences;
       },
     },
   ),
 );
+
+export const useSidebarCollapsed = () => usePreferencesStore((state) => state.sidebarCollapsed);
+
+export const useToggleSidebar = () => usePreferencesStore((state) => state.toggleSidebar);

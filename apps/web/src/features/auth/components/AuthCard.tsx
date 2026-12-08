@@ -1,11 +1,4 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader } from '@/components/ui';
 
 import type { PropsWithChildren, ReactNode } from 'react';
 
@@ -24,7 +17,7 @@ export const AuthCard = ({
   <div className="mx-auto w-full max-w-md px-4">
     <Card className="w-full">
       <CardHeader className="space-y-2">
-        <CardTitle className="text-2xl">{title}</CardTitle>
+        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
 
         <CardDescription>{description}</CardDescription>
       </CardHeader>

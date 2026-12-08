@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 
+import { PageContainer, PageHeader } from '@/components/common';
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui';
 import { firebaseAuth } from '@/lib/firebase';
 
@@ -15,7 +16,7 @@ import { RecentAuthenticationDialog } from './RecentAuthenticationDialog';
 
 type SecurityOperation = 'LINK_GOOGLE' | 'LINK_PASSWORD' | 'REVOKE_SESSIONS';
 
-export const AccountSecurityPage = () => {
+export const AccountSecurityActions = () => {
   const { identity, isAuthenticated } = useAuth();
 
   const sessions = useAuthSession();
@@ -95,9 +96,12 @@ export const AccountSecurityPage = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <PageContainer size="narrow">
+      <PageHeader
+        title="Account security"
+        description="Manage your sign-in methods and active sessions"
+      />
       <AuthErrorAlert message={action.error} />
-
       <Card>
         <CardHeader>
           <CardTitle>Sign-in methods</CardTitle>
@@ -205,6 +209,6 @@ export const AccountSecurityPage = () => {
           onConfirmed={executeOperation}
         />
       )}
-    </div>
+    </PageContainer>
   );
 };
