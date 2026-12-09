@@ -1,56 +1,101 @@
 import { EmailVerificationRoute, PublicOnlyRoute } from '@/features/auth';
 
+import { routeSegments } from './paths';
+import { defineRouteMetadata } from './routeMetadata';
+
 import type { RouteObject } from 'react-router';
 
 export const authRoutes: RouteObject[] = [
   {
+    id: 'public-only-auth',
     Component: PublicOnlyRoute,
+
     children: [
       {
-        path: 'login',
+        id: 'login',
+        path: routeSegments.auth.login,
+
         lazy: async () => {
           const { LoginPage } = await import('@/features/auth');
+
           return {
             Component: LoginPage,
           };
         },
+
+        handle: defineRouteMetadata({
+          title: 'Sign in',
+          breadcrumb: false,
+        }),
       },
+
       {
-        path: 'register',
+        id: 'register',
+        path: routeSegments.auth.register,
+
         lazy: async () => {
           const { RegisterPage } = await import('@/features/auth');
+
           return {
             Component: RegisterPage,
           };
         },
+
+        handle: defineRouteMetadata({
+          title: 'Create account',
+          breadcrumb: false,
+        }),
       },
+
       {
-        path: 'forgot-password',
+        id: 'forgot-password',
+        path: routeSegments.auth.forgotPassword,
+
         lazy: async () => {
           const { ForgotPasswordPage } = await import('@/features/auth');
+
           return {
             Component: ForgotPasswordPage,
           };
         },
+
+        handle: defineRouteMetadata({
+          title: 'Forgot password',
+          breadcrumb: false,
+        }),
       },
     ],
   },
+
   {
+    id: 'email-verification',
     Component: EmailVerificationRoute,
+
     children: [
       {
-        path: 'verify-email',
+        id: 'verify-email',
+        path: routeSegments.auth.verifyEmail,
+
         lazy: async () => {
           const { VerifyEmailPage } = await import('@/features/auth');
+
           return {
             Component: VerifyEmailPage,
           };
         },
+
+        handle: defineRouteMetadata({
+          title: 'Verify email',
+          breadcrumb: false,
+        }),
       },
     ],
   },
+
   {
-    path: 'reset-password',
+    id: 'reset-password',
+    path: routeSegments.auth.resetPassword,
+
     lazy: async () => {
       const { ResetPasswordPage } = await import('@/features/auth');
 
@@ -58,9 +103,17 @@ export const authRoutes: RouteObject[] = [
         Component: ResetPasswordPage,
       };
     },
+
+    handle: defineRouteMetadata({
+      title: 'Reset password',
+      breadcrumb: false,
+    }),
   },
+
   {
-    path: 'action',
+    id: 'email-action',
+    path: routeSegments.auth.emailAction,
+
     lazy: async () => {
       const { EmailActionPage } = await import('@/features/auth');
 
@@ -68,9 +121,17 @@ export const authRoutes: RouteObject[] = [
         Component: EmailActionPage,
       };
     },
+
+    handle: defineRouteMetadata({
+      title: 'Account verification',
+      breadcrumb: false,
+    }),
   },
+
   {
-    path: 'status',
+    id: 'auth-status',
+    path: routeSegments.auth.status,
+
     lazy: async () => {
       const { AuthStatusPage } = await import('@/features/auth');
 
@@ -78,5 +139,10 @@ export const authRoutes: RouteObject[] = [
         Component: AuthStatusPage,
       };
     },
+
+    handle: defineRouteMetadata({
+      title: 'Account status',
+      breadcrumb: false,
+    }),
   },
 ];

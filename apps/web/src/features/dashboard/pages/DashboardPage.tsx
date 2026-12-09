@@ -1,54 +1,48 @@
-import { Building2, CalendarDays, ClipboardList, UsersRound } from 'lucide-react';
+import { CalendarDays, FileText, Users } from 'lucide-react';
 
-import { EmptyState, PageHeader } from '@/components/common';
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui';
+import { PageContainer, PageHeader } from '@/components/common';
+import { useNavigationUser } from '@/features/navigation';
 
-const upcomingModules = [
-  {
-    title: 'Organizations',
-    description: 'Manage your conference organizations.',
-    icon: Building2,
-  },
+const DASHBOARD_SECTIONS = [
   {
     title: 'Events',
-    description: 'Create and manage your events.',
+    description: 'Manage your conferences and calls for proposals.',
     icon: CalendarDays,
   },
   {
     title: 'Proposals',
-    description: 'Collect and evaluate speaker submissions.',
-    icon: ClipboardList,
+    description: 'Collect and review talk submissions.',
+    icon: FileText,
   },
   {
-    title: 'Reviewers',
-    description: 'Coordinate your program committee.',
-    icon: UsersRound,
+    title: 'Team',
+    description: 'Collaborate with organizers and reviewers.',
+    icon: Users,
   },
 ];
 
-export const DashboardPage = () => (
-  <div className="space-y-8">
-    <PageHeader title="Welcome to StageGate" description="Your conference management workspace." />
+export const DashboardPage = () => {
+  const user = useNavigationUser();
 
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {upcomingModules.map(({ title, description, icon: Icon }) => (
-        <Card key={title}>
-          <CardHeader>
-            <Icon className="mb-2 size-5 text-primary" aria-hidden="true" />
-
-            <CardTitle>{title}</CardTitle>
-            <CardDescription>{description}</CardDescription>
-
-            <p className="text-xs font-medium text-muted-foreground">Planned module</p>
-          </CardHeader>
-        </Card>
-      ))}
-    </div>
-
-    <EmptyState
-      icon={Building2}
-      title="Your organization workspace"
-      description="Organization onboarding will become available after identity and authentication are implemented."
-    />
-  </div>
-);
+  return (
+    <PageContainer>
+      <PageHeader
+        title={user ? `Welcome, ${user.displayName}` : 'Dashboard'}
+        description="Your StageGate organizer workspace."
+      />
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {DASHBOARD_SECTIONS.map((section) => (
+          <section
+            key={section.title}
+            className="rounded-xl border bg-card p-6 text-card-foreground"
+          >
+            <section.icon className="mb-4 size-6 text-muted-foreground" aria-hidden="true" />
+            <h2 className="font-semibold">{section.title}</h2>
+            <p className="mt-2 text-sm text-muted-foreground">{section.description}</p>
+            <p className="mt-4 text-xs font-medium text-muted-foreground">Coming soon</p>
+          </section>
+        ))}
+      </div>
+    </PageContainer>
+  );
+};

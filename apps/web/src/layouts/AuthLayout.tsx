@@ -1,18 +1,31 @@
+import { Suspense } from 'react';
 import { Outlet } from 'react-router';
 
-import { StageGateLogo } from '@/components/branding';
+import { StageGateLogo } from '@/components/branding/StageGateLogo';
+import { PageLoader } from '@/components/common/PageLoader';
+import { SkipToContent } from '@/components/common/SkipToContent';
+import { ThemeToggle } from '@/features/navigation/components/ThemeToggle';
 
 export const AuthLayout = () => (
-  <div className="flex min-h-dvh flex-col bg-background">
-    <header className="flex justify-start px-6 py-8">
+  <div className="flex min-h-dvh flex-col bg-muted/30 text-foreground">
+    <SkipToContent />
+    <header className="flex h-16 shrink-0 items-center justify-between border-b bg-background px-4 sm:px-8">
       <StageGateLogo />
+      <ThemeToggle />
     </header>
 
-    <main className="flex flex-1 items-center justify-center py-8">
-      <Outlet />
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="flex min-w-0 flex-1 flex-col items-center justify-center py-8 focus:outline-none sm:py-12"
+    >
+      <Suspense fallback={<PageLoader />}>
+        <Outlet />
+      </Suspense>
     </main>
-    <footer className="px-6 py-6 text-center text-xs text-muted-foreground">
-      © {new Date().getFullYear()} StageGate
+
+    <footer className="shrink-0 px-4 py-6 text-center text-xs text-muted-foreground">
+      &copy; {new Date().getFullYear()} StageGate. All rights reserved.
     </footer>
   </div>
 );

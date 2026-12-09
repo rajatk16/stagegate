@@ -9,3 +9,5 @@ export * from './Separator';
 export * from './Sheet';
 export * from './Skeleton';
 export * from './Sonner';
+export * from './DropdownMenu';
+export * from './Tooltip';

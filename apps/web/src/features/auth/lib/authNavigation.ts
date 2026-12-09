@@ -1,14 +1,16 @@
+import { paths } from '@/app/router/paths';
+
 export const AUTH_ROUTES = {
-  LOGIN: '/auth/login',
-  REGISTER: '/auth/register',
-  VERIFY_EMAIL: '/auth/verify-email',
-  FORGOT_PASSWORD: '/auth/forgot-password',
-  RESET_PASSWORD: '/auth/reset-password',
-  EMAIL_ACTION: '/auth/action',
-  STATUS: '/auth/status',
-  APP: '/app',
-  SPEAKER: '/speaker',
-  SECURITY: '/app/security',
+  LOGIN: paths.auth.login,
+  REGISTER: paths.auth.register,
+  VERIFY_EMAIL: paths.auth.verifyEmail,
+  FORGOT_PASSWORD: paths.auth.forgotPassword,
+  RESET_PASSWORD: paths.auth.resetPassword,
+  EMAIL_ACTION: paths.auth.emailAction,
+  STATUS: paths.auth.status,
+  APP: paths.app.root,
+  SPEAKER: paths.speaker.root,
+  SECURITY: paths.app.security,
 };
 
 const ALLOWED_RETURN_ROOTS = [AUTH_ROUTES.APP, AUTH_ROUTES.SPEAKER];

@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type PropsWithChildren } from 'react';
 
-import { registerAuthTokenResolver } from '@/api/authTokenProvider';
+import { registerAuthTokenResolver } from '@/api';
 import { AuthLoading, AuthSessionService } from '@/features/auth';
 import { firebaseAuth } from '@/lib/firebase';
 
