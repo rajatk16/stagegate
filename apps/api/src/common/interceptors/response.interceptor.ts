@@ -34,22 +34,20 @@ export class ResponseInterceptor implements NestInterceptor<unknown, unknown> {
     }
 
     return next.handle().pipe(
-      map(
-        (data: unknown): ApiSuccessResponse<unknown> | StreamableFile => {
-          if (data instanceof StreamableFile) {
-            return data;
-          }
+      map((data: unknown): ApiSuccessResponse<unknown> | StreamableFile => {
+        if (data instanceof StreamableFile) {
+          return data;
+        }
 
-          return {
-            success: true,
-            data: data ?? null,
-            meta: {
-              requestId: this.context.require().requestId,
-              timestamp: new Date().toISOString(),
-            },
-          };
-        },
-      ),
+        return {
+          success: true,
+          data: data ?? null,
+          meta: {
+            requestId: this.context.require().requestId,
+            timestamp: new Date().toISOString(),
+          },
+        };
+      }),
     );
   }
 }
