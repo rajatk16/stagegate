@@ -14,6 +14,8 @@ export const routeSegments = {
   },
   app: {
     security: 'security',
+    profile: 'settings/profile',
+    preferences: 'settings/preferences',
   },
   speaker: {
     proposals: 'proposals',
@@ -35,6 +37,8 @@ export const paths = {
   app: {
     root: APP_ROOT,
     security: `${APP_ROOT}/${routeSegments.app.security}`,
+    profile: `${APP_ROOT}/${routeSegments.app.profile}`,
+    preferences: `${APP_ROOT}/${routeSegments.app.preferences}`,
     organization: (organizationSlug: string) =>
       `${APP_ROOT}/${encodeURIComponent(organizationSlug)}`,
     events: (organizationSlug: string) =>

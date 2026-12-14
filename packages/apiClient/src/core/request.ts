@@ -198,6 +198,8 @@ const execute = async <TSchema extends z.ZodType>(
 
       params: request.query,
 
+      ...(request.responseType ? { responseType: request.responseType } : {}),
+
       ...(request.signal ? { signal: request.signal } : {}),
 
       ...(request.acceptedStatuses

@@ -47,7 +47,9 @@ export class AuthenticatedUserService {
       userId: user.id.toString(),
       email: user.email.toString(),
       displayName: user.displayName,
-      avatarUrl: user.avatarUrl,
+      avatarUrl: user.avatarObjectPath
+        ? `/users/me/avatar/content?v=${user.version.toString()}`
+        : user.avatarUrl,
       status: UserStatus.ACTIVE,
     });
   }

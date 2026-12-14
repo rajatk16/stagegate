@@ -23,6 +23,7 @@
     "websocket-driver": "0.8.3"
   },
   "scripts": {
+    "test:user-settings": "npm run build:packages && npm run test:user-settings --workspace=@stagegate/api",
     "dev": "turbo run dev",
     "dev:web": "turbo run dev --filter=@stagegate/web",
     "dev:api": "turbo run dev --filter=@stagegate/api",
@@ -45,7 +46,7 @@
     "preview:web": "npm run preview --workspace=@stagegate/web",
     "build:api": "turbo run build --filter=@stagegate/api",
     "start:api": "npm run start:prod --workspace=@stagegate/api",
-    "firebase:emulators": "firebase emulators:start --config infrastructure/firebase/firebase.json --project demo-stagegate --only auth,firestore",
+    "firebase:emulators": "firebase emulators:start --config infrastructure/firebase/firebase.json --project demo-stagegate --only auth,firestore,storage",
     "check:infrastructure": "npm run check",
     "build:packages": "turbo run build --filter=@stagegate/contracts --filter=@stagegate/apiClient",
     "docker:config": "docker compose config --quiet",

@@ -14,6 +14,7 @@ export const toUserDocument = (user: User): UserDocument => {
     email: snapshot.email,
     displayName: snapshot.displayName,
     avatarUrl: snapshot.avatarUrl,
+    avatarObjectPath: snapshot.avatarObjectPath,
     status: snapshot.status,
     createdAt: Timestamp.fromDate(snapshot.createdAt),
     updatedAt: Timestamp.fromDate(snapshot.updatedAt),
@@ -42,6 +43,7 @@ export const toUserDomain = (documentId: string, data: unknown): User => {
       email: document.email,
       displayName: document.displayName,
       avatarUrl: document.avatarUrl,
+      avatarObjectPath: document.avatarObjectPath ?? null,
       status: document.status,
       createdAt: document.createdAt.toDate(),
       updatedAt: document.updatedAt.toDate(),
@@ -52,7 +54,8 @@ export const toUserDomain = (documentId: string, data: unknown): User => {
       user.id.toString() !== documentId ||
       user.email.toString() !== document.email ||
       user.displayName !== document.displayName ||
-      user.avatarUrl !== document.avatarUrl
+      user.avatarUrl !== document.avatarUrl ||
+      user.avatarObjectPath !== (document.avatarObjectPath ?? null)
     ) {
       throw new Error('Non-canonical user document.');
     }

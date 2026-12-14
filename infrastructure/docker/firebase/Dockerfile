@@ -23,7 +23,7 @@ RUN mkdir -p /workspace /data /home/node/.cache/firebase/emulators && chown -R n
 
 WORKDIR /workspace
 
-COPY --chown=node:node infrastructure/firebase/firebase.docker.json infrastructure/firebase/.firebaserc infrastructure/firebase/firestore.rules infrastructure/firebase/firestore.indexes.json ./
+COPY --chown=node:node infrastructure/firebase/firebase.docker.json infrastructure/firebase/.firebaserc infrastructure/firebase/firestore.rules infrastructure/firebase/firestore.indexes.json infrastructure/firebase/storage.rules ./
 
 COPY --chmod=755 infrastructure/docker/firebase/entrypoint.sh /usr/local/bin/firebase-entrypoint
 
@@ -31,7 +31,7 @@ USER node
 
 RUN java -version && firebase --version && firebase setup:emulators:firestore
 
-EXPOSE 9099 8080 4001 4400 4500
+EXPOSE 9099 8080 9199 4001 4400 4500
 
 STOPSIGNAL SIGINT
 

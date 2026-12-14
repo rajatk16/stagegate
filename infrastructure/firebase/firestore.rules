@@ -7,6 +7,14 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    match /userPreferences/{userId} {
+      allow read, write: if false;
+    }
+
+    match /avatarCleanupJobs/{jobId} {
+      allow read, write: if false;
+    }
+
     match /authUsers/{firebaseUid} {
       allow read, write: if false;
     }
