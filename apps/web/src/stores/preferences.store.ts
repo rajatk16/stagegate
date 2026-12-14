@@ -63,3 +63,10 @@ export const usePreferencesStore = create<PreferencesState>()(
 export const useSidebarCollapsed = () => usePreferencesStore((state) => state.sidebarCollapsed);
 
 export const useToggleSidebar = () => usePreferencesStore((state) => state.toggleSidebar);
+
+export const useTheme = () => {
+  const theme = usePreferencesStore((state) => state.theme);
+  const setTheme = usePreferencesStore((state) => state.setTheme);
+
+  return { theme, setTheme };
+};

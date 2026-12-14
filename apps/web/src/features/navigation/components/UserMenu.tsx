@@ -1,10 +1,7 @@
-import { ChevronsUpDown, ShieldCheck } from 'lucide-react';
+import { ChevronsUpDown, Settings, ShieldCheck, UserRound } from 'lucide-react';
 import { Link } from 'react-router';
 
 import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
   Button,
   DropdownMenu,
   DropdownMenuContent,
@@ -13,9 +10,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui';
+import { UserAvatar } from '@/features/userSettings';
 
 import { useNavigationUser } from '../hooks';
-import { getInitials } from '../lib';
 
 export const UserMenu = () => {
   const user = useNavigationUser();
@@ -33,13 +30,13 @@ export const UserMenu = () => {
           aria-label="Open account menu"
           className="h-10 gap-2 px-2"
         >
-          <Avatar className="size-8">
-            {user.avatarUrl && (
-              <AvatarImage src={user.avatarUrl} alt="" referrerPolicy="no-referrer" />
-            )}
-            <AvatarFallback>{getInitials(user.displayName)}</AvatarFallback>
-          </Avatar>
-
+          <UserAvatar
+            key={`${user.userId}:${user.avatarUrl ?? ''}`}
+            userId={user.userId}
+            displayName={user.displayName}
+            avatarUrl={user.avatarUrl}
+            className="size-8"
+          />
           <span className="hidden max-w-32 truncate text-sm font-medium xl:inline">
             {user.displayName}
           </span>
@@ -58,6 +55,18 @@ export const UserMenu = () => {
         </DropdownMenuLabel>
 
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link to="/app/settings/profile">
+            <UserRound className="mr-2 size-4" />
+            Profile
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/app/settings/preferences">
+            <Settings className="mr-2 size-4" />
+            Preferences
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link to="/app/security">
             <ShieldCheck className="mr-2 size-4" />

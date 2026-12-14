@@ -13,6 +13,7 @@ export type {
   AuthTokenProvider,
   HttpMethod,
   QueryParameters,
+  RawApiRequest,
   RequestOptions,
   UnauthorizedContext,
 } from './core/apiClient.types.js';

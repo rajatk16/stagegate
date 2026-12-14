@@ -42,4 +42,5 @@ export interface ApiRequest<TSchema extends z.ZodType> extends RequestOptions {
 
 export interface RawApiRequest<TSchema extends z.ZodType> extends ApiRequest<TSchema> {
   acceptedStatuses?: readonly number[];
+  responseType?: 'blob' | 'arraybuffer';
 }

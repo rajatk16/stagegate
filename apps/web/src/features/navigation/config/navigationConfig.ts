@@ -1,23 +1,8 @@
-import { FileText, LayoutDashboard, ShieldCheck } from 'lucide-react';
+import { FileText, LayoutDashboard } from 'lucide-react';
 
 import { paths } from '@/app/router/paths';
 
 import type { NavigationGroupDefinition, Workspace } from '../types';
-
-const ACCOUNT_NAVIGATION: NavigationGroupDefinition = {
-  id: 'account',
-  label: 'Account',
-
-  items: [
-    {
-      id: 'security',
-      label: 'Security',
-      href: paths.app.security,
-      icon: ShieldCheck,
-      match: 'prefix',
-    },
-  ],
-};
 
 const ORGANIZER_NAVIGATION: readonly NavigationGroupDefinition[] = [
   {
@@ -34,15 +19,12 @@ const ORGANIZER_NAVIGATION: readonly NavigationGroupDefinition[] = [
       },
     ],
   },
-
-  ACCOUNT_NAVIGATION,
 ];
 
 const SPEAKER_NAVIGATION: readonly NavigationGroupDefinition[] = [
   {
     id: 'workspace',
     label: 'Workspace',
-
     items: [
       {
         id: 'speaker-dashboard',
@@ -51,7 +33,6 @@ const SPEAKER_NAVIGATION: readonly NavigationGroupDefinition[] = [
         icon: LayoutDashboard,
         match: 'exact',
       },
-
       {
         id: 'speaker-proposals',
         label: 'My proposals',
@@ -61,8 +42,6 @@ const SPEAKER_NAVIGATION: readonly NavigationGroupDefinition[] = [
       },
     ],
   },
-
-  ACCOUNT_NAVIGATION,
 ];
 
 const WORKSPACE_NAVIGATION: Record<Workspace, readonly NavigationGroupDefinition[]> = {

@@ -8,6 +8,7 @@ import { FirebaseModule } from './firebase';
 import { HealthModule } from './health';
 import { IdentityModule } from './identity';
 import { UsersModule } from './users';
+import { UserSettingsModule } from './userSettings';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { UsersModule } from './users';
     UsersModule,
     AuthModule,
     IdentityModule,
+    UserSettingsModule,
   ],
   providers: [
     AppConfigService,

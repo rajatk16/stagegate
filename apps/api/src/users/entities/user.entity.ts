@@ -29,6 +29,7 @@ export class User {
       email: Email.from(props.email).toString(),
       displayName: props.displayName,
       avatarUrl: props.avatarUrl ?? null,
+      avatarObjectPath: props.avatarObjectPath ?? null,
       status: UserStatus.ACTIVE,
       createdAt: now,
       updatedAt: now,
@@ -43,6 +44,7 @@ export class User {
     const displayName = User.validateDisplayName(snapshot.displayName);
 
     const avatarUrl = User.validateAvatarUrl(snapshot.avatarUrl);
+    const avatarObjectPath = User.validateAvatarObjectPath(snapshot.avatarObjectPath);
 
     User.validateState(snapshot);
 
@@ -51,6 +53,7 @@ export class User {
       email: email.toString(),
       displayName,
       avatarUrl,
+      avatarObjectPath,
       status: snapshot.status,
       createdAt: new Date(snapshot.createdAt.getTime()),
       updatedAt: new Date(snapshot.updatedAt.getTime()),
@@ -72,6 +75,10 @@ export class User {
 
   get avatarUrl(): string | null {
     return this.state.avatarUrl;
+  }
+
+  get avatarObjectPath(): string | null {
+    return this.state.avatarObjectPath;
   }
 
   get status(): UserStatus {
@@ -194,6 +201,18 @@ export class User {
     } catch {
       throw new InvalidAvatarUrlError();
     }
+  }
+
+  private static validateAvatarObjectPath(value: string | null): string | null {
+    if (value === null) {
+      return null;
+    }
+
+    if (typeof value !== 'string' || value.length === 0 || hasControlCharacter(value)) {
+      throw new InvalidUserStateError();
+    }
+
+    return value;
   }
 
   private static validateState(snapshot: UserSnapshot): void {

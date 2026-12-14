@@ -28,7 +28,7 @@ COPY --chown=node:node apps/admin/package.json apps/admin/package.json
 # Shared package manifests
 COPY --chown=node:node packages/contracts/package.json packages/contracts/package.json
 
-COPY --chown=node:node packages/api-client/package.json packages/api-client/package.json
+COPY --chown=node:node packages/apiClient/package.json packages/apiClient/package.json
 
 COPY --chown=node:node packages/typescript-config/package.json packages/typescript-config/package.json
 

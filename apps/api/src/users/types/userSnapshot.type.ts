@@ -5,6 +5,7 @@ export interface UserSnapshot {
   readonly email: string;
   readonly displayName: string;
   readonly avatarUrl: string | null;
+  readonly avatarObjectPath: string | null;
   readonly status: UserStatus;
   readonly createdAt: Date;
   readonly updatedAt: Date;

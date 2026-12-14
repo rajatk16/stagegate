@@ -1,9 +1,10 @@
 import { RouterProvider } from 'react-router';
 
 import { ApiProvider } from '@/api/apiProvider';
-import { AppErrorBoundary } from '@/components/errors/AppErrorBoundary';
-import { Toaster } from '@/components/ui/Sonner';
+import { AppErrorBoundary } from '@/components/errors';
+import { Toaster } from '@/components/ui';
 import { AuthSessionLifecycle } from '@/features/auth';
+import { UserPreferencesSynchronizer } from '@/features/userSettings';
 
 import { router } from '../router';
 
@@ -18,6 +19,7 @@ export const AppProviders = () => (
         <QueryProvider>
           <AuthProvider>
             <AuthSessionLifecycle />
+            <UserPreferencesSynchronizer />
             <RouterProvider router={router} />
             <Toaster />
           </AuthProvider>
