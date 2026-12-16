@@ -69,7 +69,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
       - name: Build API image
         if: matrix.application == 'api'
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: ${{ matrix.dockerfile }}
@@ -86,7 +86,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=stagegate-api
       - name: Build web image
         if: matrix.application == 'web'
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: ${{ matrix.dockerfile }}
