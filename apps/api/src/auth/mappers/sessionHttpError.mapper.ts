@@ -21,6 +21,10 @@ export const toSessionHttpException = (error: SessionError): HttpException => {
 };
 
 export const toRequestAuthenticationHttpException = (error: unknown): HttpException => {
+  if (error instanceof HttpException) {
+    return error;
+  }
+
   if (error instanceof AuthenticationError) {
     return toAuthenticationHttpException(error);
   }

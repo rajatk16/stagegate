@@ -36,7 +36,7 @@ COPY --chown=node:node packages/eslint-config/package.json packages/eslint-confi
 
 USER node
 
-RUN --mount=type=cache,target=/home/node/.npm,uid=1000,gid=1000 npm ci --include=dev
+RUN --mount=type=cache,target=/home/node/.npm,uid=1000,gid=1000 npm ci --include=dev --prefer-offline
 
 COPY --chown=node:node . .
 

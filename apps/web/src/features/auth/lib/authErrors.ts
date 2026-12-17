@@ -6,6 +6,12 @@ import { isApiError } from '@stagegate/apiClient';
 import type { AuthFailure } from '../types';
 
 const ERROR_MESSAGES: Readonly<Record<string, string>> = {
+  ACCOUNT_FRESH_AUTHENTICATION_REQUIRED: 'Sign in again to continue.',
+  ACCOUNT_SESSION_REVOCATION_PENDING:
+    'Previous sessions are still being revoked. Try again shortly.',
+  ACCOUNT_SESSION_REVOCATION_FAILED:
+    'Account recovery is temporarily unavailable. Try again later.',
+  ACCOUNT_VERSION_CONFLICT: 'Your account has changed. Reload and try again.',
   'auth/invalid-credential': 'The email or password is incorrect.',
   'auth/wrong-password': 'The email or password is incorrect.',
   'auth/user-not-found': 'The email or password is incorrect.',
@@ -107,6 +113,7 @@ export const normalizeAuthError = (error: unknown): AuthFailure => {
 };
 
 const TERMINAL_SESSION_ERRORS = new Set([
+  'ACCOUNT_FRESH_AUTHENTICATION_REQUIRED',
   'ID_TOKEN_REVOKED',
   'INVALID_ID_TOKEN',
   'ACCOUNT_DISABLED',

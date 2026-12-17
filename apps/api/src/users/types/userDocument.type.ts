@@ -11,4 +11,9 @@ export interface UserDocument {
   readonly createdAt: Timestamp;
   readonly updatedAt: Timestamp;
   readonly version: number;
+  readonly deactivatedAt?: Timestamp | null;
+  readonly reactivatedAt?: Timestamp | null;
+  readonly sessionRevocationJobId?: string | null;
+  readonly sessionValidAfter?: number | null;
+  readonly deletedAt?: Timestamp | null;
 }

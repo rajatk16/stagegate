@@ -11,6 +11,7 @@ export const routeSegments = {
     resetPassword: 'reset-password',
     emailAction: 'action',
     status: 'status',
+    recover: 'recover-account',
   },
   app: {
     security: 'security',
@@ -33,6 +34,7 @@ export const paths = {
     resetPassword: `${AUTH_ROOT}/${routeSegments.auth.resetPassword}`,
     emailAction: `${AUTH_ROOT}/${routeSegments.auth.emailAction}`,
     status: `${AUTH_ROOT}/${routeSegments.auth.status}`,
+    recover: `${AUTH_ROOT}/${routeSegments.auth.recover}`,
   },
   app: {
     root: APP_ROOT,

@@ -26,5 +26,25 @@ service cloud.firestore {
     match /{document=**} {
       allow read, write: if false;
     }
+
+    match /accountDeletionJobs/{jobId} {
+      allow read, write: if false;
+    }
+
+    match /accountSessionRevocationJobs/{jobId} {
+      allow read, write: if false;
+    }
+
+    match /accountAuditEvents/{eventId} {
+      allow read, write: if false;
+    }
+
+    match /accountEmailChanges/{userId} {
+      allow read, write: if false;
+    }
+
+    match /emailChangeReservations/{emailKey} {
+      allow read, write: if false;
+    }
   }
 }

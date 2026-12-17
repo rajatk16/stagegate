@@ -9,6 +9,7 @@ import {
 
 import { UserDomainError, UserErrorCode, UsersService } from '../../users';
 import { SessionError } from '../errors';
+import { assertSessionValidity } from '../policies';
 import { VerifiedFirebaseIdentity } from '../types';
 
 @Injectable()
@@ -42,6 +43,8 @@ export class AuthenticatedUserService {
       case UserStatus.DEACTIVATED:
         throw new SessionError(IdentityErrorCode.ACCOUNT_INACTIVE);
     }
+
+    assertSessionValidity(identity.authenticatedAt, user.sessionValidAfter);
 
     return Object.freeze({
       userId: user.id.toString(),
