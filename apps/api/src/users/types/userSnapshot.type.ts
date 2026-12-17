@@ -10,4 +10,9 @@ export interface UserSnapshot {
   readonly createdAt: Date;
   readonly updatedAt: Date;
   readonly version: number;
+  readonly deactivatedAt: Date | null;
+  readonly reactivatedAt: Date | null;
+  readonly sessionRevocationJobId: string | null;
+  readonly sessionValidAfter: number | null;
+  readonly deletedAt: Date | null;
 }

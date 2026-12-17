@@ -19,6 +19,11 @@ export const toUserDocument = (user: User): UserDocument => {
     createdAt: Timestamp.fromDate(snapshot.createdAt),
     updatedAt: Timestamp.fromDate(snapshot.updatedAt),
     version: snapshot.version,
+    deactivatedAt: snapshot.deactivatedAt ? Timestamp.fromDate(snapshot.deactivatedAt) : null,
+    reactivatedAt: snapshot.reactivatedAt ? Timestamp.fromDate(snapshot.reactivatedAt) : null,
+    sessionRevocationJobId: snapshot.sessionRevocationJobId,
+    sessionValidAfter: snapshot.sessionValidAfter,
+    deletedAt: snapshot.deletedAt ? Timestamp.fromDate(snapshot.deletedAt) : null,
   };
 };
 
@@ -33,7 +38,22 @@ export const toUserDomain = (documentId: string, data: unknown): User => {
     if (
       document.id !== documentId ||
       !(document.createdAt instanceof Timestamp) ||
-      !(document.updatedAt instanceof Timestamp)
+      !(document.updatedAt instanceof Timestamp) ||
+      (document.deactivatedAt !== undefined &&
+        document.deactivatedAt !== null &&
+        !(document.deactivatedAt instanceof Timestamp)) ||
+      (document.reactivatedAt !== undefined &&
+        document.reactivatedAt !== null &&
+        !(document.reactivatedAt instanceof Timestamp)) ||
+      (document.sessionRevocationJobId !== undefined &&
+        document.sessionRevocationJobId !== null &&
+        typeof document.sessionRevocationJobId !== 'string') ||
+      (document.sessionValidAfter !== undefined &&
+        document.sessionValidAfter !== null &&
+        typeof document.sessionValidAfter !== 'number') ||
+      (document.deletedAt !== undefined &&
+        document.deletedAt !== null &&
+        !(document.deletedAt instanceof Timestamp))
     ) {
       throw new Error(`Invalid user document.`);
     }
@@ -48,6 +68,11 @@ export const toUserDomain = (documentId: string, data: unknown): User => {
       createdAt: document.createdAt.toDate(),
       updatedAt: document.updatedAt.toDate(),
       version: document.version,
+      deactivatedAt: document.deactivatedAt?.toDate() ?? null,
+      reactivatedAt: document.reactivatedAt?.toDate() ?? null,
+      sessionRevocationJobId: document.sessionRevocationJobId ?? null,
+      sessionValidAfter: document.sessionValidAfter ?? null,
+      deletedAt: document.deletedAt?.toDate() ?? null,
     });
 
     if (

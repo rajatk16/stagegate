@@ -14,7 +14,9 @@ import {
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
+  updatePassword,
   updateProfile,
+  verifyBeforeUpdateEmail,
   verifyPasswordResetCode,
   type User,
 } from 'firebase/auth';
@@ -59,6 +61,29 @@ export const summarizeFirebaseUser = (user: User): FirebaseIdentitySummary =>
     emailVerified: user.emailVerified,
     providers: Object.freeze(user.providerData.map((provider) => provider.providerId)),
   });
+
+export const sendEmailChangeVerification = async (email: string): Promise<void> => {
+  const user = firebaseAuth.currentUser;
+
+  if (!user) {
+    throw new Error('Authentication is required.');
+  }
+
+  await verifyBeforeUpdateEmail(user, email, {
+    url: `${window.location.origin}/auth/email-change`,
+    handleCodeInApp: false,
+  });
+};
+
+export const changeCurrentPassword = async (password: string): Promise<void> => {
+  const user = firebaseAuth.currentUser;
+
+  if (!user) {
+    throw new Error('Authentication is required.');
+  }
+
+  await updatePassword(user, password);
+};
 
 export const firebaseAuthService = {
   async loginWithPassword(email: string, password: string): Promise<void> {

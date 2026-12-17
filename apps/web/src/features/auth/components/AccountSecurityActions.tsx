@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 
-import { PageContainer, PageHeader } from '@/components/common';
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui';
 import { firebaseAuth } from '@/lib/firebase';
 
@@ -96,106 +95,103 @@ export const AccountSecurityActions = () => {
   };
 
   return (
-    <PageContainer size="narrow">
-      <PageHeader
-        title="Account security"
-        description="Manage your sign-in methods and active sessions"
-      />
+    <>
       <AuthErrorAlert message={action.error} />
-      <Card>
-        <CardHeader>
-          <CardTitle>Sign-in methods</CardTitle>
+      <div className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Sign-in methods</CardTitle>
 
-          <CardDescription>Manage the providers lined to your accounts.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-5">
-          <div className="items-cetner flex justify-between gap-4">
-            <div>
-              <p className="font-medium">Google</p>
-              <p className="text-sm text-muted-foreground">
-                {hasGoogle ? 'Connected' : 'Not connected'}
-              </p>
+            <CardDescription>Manage the providers lined to your accounts.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-5">
+            <div className="items-cetner flex justify-between gap-4">
+              <div>
+                <p className="font-medium">Google</p>
+                <p className="text-sm text-muted-foreground">
+                  {hasGoogle ? 'Connected' : 'Not connected'}
+                </p>
+              </div>
+
+              {!hasGoogle && (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    begin('LINK_GOOGLE');
+                  }}
+                >
+                  Link Google
+                </Button>
+              )}
             </div>
 
-            {!hasGoogle && (
+            <div className="flex items-center justify-between gap-4">
+              <p className="font-medium">Email and Password</p>
+              {hasPassword ? (
+                <p className="text-sm text-muted-foreground">Connected</p>
+              ) : (
+                <>
+                  <AuthField
+                    label="New Password"
+                    type="password"
+                    autoComplete="new-password"
+                    value={newPassword}
+                    onChange={(event) => {
+                      setNewPassword(event.target.value);
+                    }}
+                  />
+                  <AuthField
+                    label="Confirm password"
+                    type="password"
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    onChange={(event) => {
+                      setConfirmPassword(event.target.value);
+                    }}
+                  />
+                  <AuthErrorAlert message={passwordError} />
+
+                  <Button variant="outline" onClick={beginPasswordLinking}>
+                    Enable password sign-in
+                  </Button>
+                </>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Session management</CardTitle>
+            <CardDescription>
+              Sign out of this browser or revoke your account-wide sessions.
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent className="space-y-3">
+            <Button
+              variant="outline"
+              disabled={action.pending}
+              onClick={() => void action.run(() => sessions.logout())}
+            >
+              Sign out
+            </Button>
+            <div className="space-y-2">
+              <p className="text-sm text-muted-foreground">
+                Revoking all sessions requires signing in again on your devices.
+              </p>
               <Button
-                variant="outline"
+                variant="destructive"
                 onClick={() => {
-                  begin('LINK_GOOGLE');
+                  begin('REVOKE_SESSIONS');
                 }}
               >
-                Link Google
+                Sign out of all devices
               </Button>
-            )}
-          </div>
-
-          <div className="space-y-3">
-            <p className="font-medium">Email and Password</p>
-            {hasPassword ? (
-              <p className="text-sm text-muted-foreground">Connected</p>
-            ) : (
-              <>
-                <AuthField
-                  label="New Password"
-                  type="password"
-                  autoComplete="new-password"
-                  value={newPassword}
-                  onChange={(event) => {
-                    setNewPassword(event.target.value);
-                  }}
-                />
-                <AuthField
-                  label="Confirm password"
-                  type="password"
-                  autoComplete="new-password"
-                  value={confirmPassword}
-                  onChange={(event) => {
-                    setConfirmPassword(event.target.value);
-                  }}
-                />
-                <AuthErrorAlert message={passwordError} />
-
-                <Button variant="outline" onClick={beginPasswordLinking}>
-                  Enable password sign-in
-                </Button>
-              </>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Session management</CardTitle>
-          <CardDescription>
-            Sign out of this browser or revoke your account-wide sessions.
-          </CardDescription>
-        </CardHeader>
-
-        <CardContent className="space-y-3">
-          <Button
-            variant="outline"
-            disabled={action.pending}
-            onClick={() => void action.run(() => sessions.logout())}
-          >
-            Sign out
-          </Button>
-          <div className="space-y-2">
-            <p className="text-sm text-muted-foreground">
-              Revoking all sessions requires signing in again on your devices.
-            </p>
-            <Button
-              variant="destructive"
-              onClick={() => {
-                begin('REVOKE_SESSIONS');
-              }}
-            >
-              Sign out of all devices
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
+            </div>
+          </CardContent>
+        </Card>
+      </div>
       {operation && (
         <RecentAuthenticationDialog
           open
@@ -209,6 +205,6 @@ export const AccountSecurityActions = () => {
           onConfirmed={executeOperation}
         />
       )}
-    </PageContainer>
+    </>
   );
 };

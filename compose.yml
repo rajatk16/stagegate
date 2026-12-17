@@ -125,7 +125,8 @@ services:
           const signal = AbortSignal.timeout(3000);
           Promise.all([
             fetch('http://127.0.0.1:9099/', { signal }),
-            fetch('http://127.0.0.1:8080/', { signal })
+            fetch('http://127.0.0.1:8080/', { signal }),
+            fetch('http://127.0.0.1:9199/', { signal })
           ]).then(async responses => {
             await Promise.all(responses.map(
               response => response.body?.cancel()

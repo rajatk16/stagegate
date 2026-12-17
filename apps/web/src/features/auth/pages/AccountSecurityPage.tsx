@@ -1,15 +1,17 @@
+import { PageContainer, PageHeader } from '@/components/common';
+import { AccountDangerZone } from '@/features/account';
+
 import { AccountSecurityActions } from '../components';
 
 export const AccountSecurityPage = () => (
-  <section className="mx-auto w-full max-w-3xl space-y-6">
-    <div className="space-y-1">
-      <h1 className="text-2xl font-semibold tracking-tight">Account security</h1>
-
-      <p className="text-sm text-muted-foreground">
-        Manage your sign-in methods and active authentication sessions.
-      </p>
+  <PageContainer>
+    <PageHeader
+      title="Account security"
+      description="Manage your sign-in methods, sessions and account."
+    />
+    <div className="space-y-6">
+      <AccountSecurityActions />
+      <AccountDangerZone />
     </div>
-
-    <AccountSecurityActions />
-  </section>
+  </PageContainer>
 );

@@ -1,7 +1,8 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment */
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
-import { Navigate, useLocation } from 'react-router';
+import { Link, Navigate, useLocation } from 'react-router';
 
+import { PageContainer } from '@/components/common';
 import { Button } from '@/components/ui';
 
 import { AuthCard, AuthErrorAlert, AuthLoading } from '../components';
@@ -34,6 +35,16 @@ export const AuthStatusPage = () => {
 
   if (state.status !== 'BLOCKED' && state.status !== 'ERROR') {
     return <AuthLoading />;
+  }
+
+  if (state.status === 'BLOCKED' && state.error.code === 'ACCOUNT_INACTIVE') {
+    return (
+      <PageContainer>
+        <Button asChild className="w-full">
+          <Link to="/auth/recover-account">Check account recovery</Link>
+        </Button>
+      </PageContainer>
+    );
   }
 
   return (

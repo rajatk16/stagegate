@@ -247,6 +247,10 @@ export class FirestoreUserRepository implements UserRepository {
             status: validatedUser.status,
             updatedAt: Timestamp.fromDate(nextState.updatedAt),
             version: validatedUser.version,
+            deactivatedAt: validatedUser.deactivatedAt
+              ? Timestamp.fromDate(validatedUser.deactivatedAt)
+              : null,
+            deletedAt: validatedUser.deletedAt ? Timestamp.fromDate(validatedUser.deletedAt) : null,
           });
 
           return validatedUser;

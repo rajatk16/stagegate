@@ -87,6 +87,20 @@ export const routes: RouteObject[] = [
           },
           ...authRoutes,
           {
+            id: 'account-recovery',
+            path: paths.auth.recover,
+            handle: {
+              title: 'Account Recovery',
+              breadcrumb: false,
+            },
+            lazy: async () => {
+              const { AccountRecoveryPage } = await import('@/features/account');
+              return {
+                Component: AccountRecoveryPage,
+              };
+            },
+          },
+          {
             id: 'auth-not-found',
             path: '*',
             lazy: loadNotFoundPage,

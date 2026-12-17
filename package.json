@@ -23,6 +23,7 @@
     "websocket-driver": "0.8.3"
   },
   "scripts": {
+    "test:account-lifecycle": "npm run build:packages && npm run test:account-lifecycle --workspace=@stagegate/api",
     "test:user-settings": "npm run build:packages && npm run test:user-settings --workspace=@stagegate/api",
     "dev": "turbo run dev",
     "dev:web": "turbo run dev --filter=@stagegate/web",

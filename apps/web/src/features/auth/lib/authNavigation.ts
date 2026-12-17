@@ -11,6 +11,7 @@ export const AUTH_ROUTES = {
   APP: paths.app.root,
   SPEAKER: paths.speaker.root,
   SECURITY: paths.app.security,
+  RECOVER_ACCOUNT: paths.auth.recover,
 };
 
 const ALLOWED_RETURN_ROOTS = [AUTH_ROUTES.APP, AUTH_ROUTES.SPEAKER];
