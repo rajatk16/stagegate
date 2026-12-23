@@ -13,3 +13,13 @@ export const SESSION_REVOCATION_CONFIG = {
   INITIAL_RETRY_DELAY_MS: 15_000,
   MAX_RETRY_DELAY_MS: 3_600_000,
 };
+
+export const EMAIL_CHANGE_COLLECTIONS = {
+  REQUESTS: 'accountEmailChanges',
+  RESERVATIONS: 'accountEmailReservations',
+  EMAILS: 'userEmails',
+};
+
+export const EMAIL_CHANGE_CONFIG = {
+  REQUEST_TTL_MS: 24 * 60 * 60 * 1000,
+};

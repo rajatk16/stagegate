@@ -44,6 +44,8 @@ const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   ACCOUNT_INACTIVE: 'Your StageGate account is inactive.',
   ACCOUNT_DELETED: 'Your StageGate account is no longer available.',
   EMAIL_NOT_VERIFIED: 'Verify your email address to continue.',
+  EMAIL_CHANGE_RECONCILIATION_REQUIRED:
+    'Recover your account email before continuing.',
   EMAIL_REQUIRED: 'An email address is required.',
   IDENTITY_NOT_ACTIVATED: 'Your StageGate account requires activation.',
   IDENTITY_CONFLICT: 'Your account identity could not be resolved safely. Contact support.',
@@ -130,6 +132,7 @@ const BLOCKED_ACCOUNT_ERRORS = new Set([
   'ACCOUNT_INACTIVE',
   'ACCOUNT_DELETED',
   'IDENTITY_CONFLICT',
+  'EMAIL_CHANGE_RECONCILIATION_REQUIRED',
   'EMAIL_REQUIRED',
   'UNSUPPORTED_AUTH_PROVIDER',
 ]);

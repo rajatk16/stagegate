@@ -33,6 +33,10 @@ export const getSafeReturnPath = (value: unknown): string => {
       return AUTH_ROUTES.APP;
     }
 
+    if (url.pathname === paths.auth.emailChangeRecovery) {
+      return paths.auth.emailChangeRecovery;
+    }
+
     const allowed = ALLOWED_RETURN_ROOTS.some(
       (root) => url.pathname === root || url.pathname.startsWith(`${root}/`),
     );

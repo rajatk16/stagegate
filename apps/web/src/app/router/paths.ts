@@ -12,6 +12,7 @@ export const routeSegments = {
     emailAction: 'action',
     status: 'status',
     recover: 'recover-account',
+    emailChangeRecovery: 'recover-email',
   },
   app: {
     security: 'security',
@@ -35,6 +36,7 @@ export const paths = {
     emailAction: `${AUTH_ROOT}/${routeSegments.auth.emailAction}`,
     status: `${AUTH_ROOT}/${routeSegments.auth.status}`,
     recover: `${AUTH_ROOT}/${routeSegments.auth.recover}`,
+    emailChangeRecovery: `${AUTH_ROOT}/${routeSegments.auth.emailChangeRecovery}`,
   },
   app: {
     root: APP_ROOT,

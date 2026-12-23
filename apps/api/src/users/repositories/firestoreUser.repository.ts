@@ -110,16 +110,25 @@ export class FirestoreUserRepository implements UserRepository {
       throw new InvalidUserStateError();
     }
 
+    const normalizedEmail = user.email.toString();
+
     const authRef = this.authRef(firebaseUid);
     const emailRef = this.emailRef(user.email);
+    const reservationRef = this.db
+      .collection('accountEmailReservations')
+      .doc(identityEmailKey(normalizedEmail));
     const userRef = this.userRef(user.id);
 
     return this.execute(() =>
       this.db.runTransaction(
         async (transaction) => {
-          const [authMapping, emailMapping] = await transaction.getAll(authRef, emailRef);
+          const [authMapping, emailMapping, emailReservation] = await transaction.getAll(
+            authRef,
+            emailRef,
+            reservationRef,
+          );
 
-          if (!authMapping || !emailMapping) {
+          if (!authMapping || !emailMapping || !emailReservation) {
             throw new InvalidAuthIdentityError();
           }
 
@@ -140,6 +149,10 @@ export class FirestoreUserRepository implements UserRepository {
               throw new UserDataIntegrityError();
             }
 
+            throw new EmailAlreadyInUseError();
+          }
+
+          if (emailReservation.exists) {
             throw new EmailAlreadyInUseError();
           }
 
