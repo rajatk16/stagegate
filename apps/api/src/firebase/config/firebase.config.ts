@@ -10,6 +10,7 @@ export class FirebaseConfig {
   get value(): FirebaseRunTimeConfig {
     const base: FirebaseBaseConfig = {
       projectId: this.config.get('FIREBASE_PROJECT_ID'),
+      storageBucket: this.config.get('FIREBASE_STORAGE_BUCKET'),
       healthTimeoutMs: this.config.get('FIREBASE_HEALTH_TIMEOUT_MS'),
       healthCacheTtlMs: this.config.get('FIREBASE_HEALTH_CACHE_TTL_MS'),
     };

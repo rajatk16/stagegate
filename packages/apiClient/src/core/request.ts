@@ -12,14 +12,7 @@ import { normalizeApiError } from '../errors/normalizeError.js';
 import type { ApiClientOptions, ApiRequest, AuthMode, RawApiRequest } from './apiClient.types.js';
 import type z from 'zod';
 
-const RESERVED_HEADERS = new Set([
-  'authorization',
-  'cookie',
-  'host',
-  'origin',
-  'content-length',
-  'x-request-id',
-]);
+const RESERVED_HEADERS = new Set(['cookie', 'host', 'origin', 'content-length', 'x-request-id']);
 
 const DISALLOWED_DECODED_PATH_CHARACTERS = new Set(['\\', '/', '?', '#', '%']);
 
@@ -179,12 +172,16 @@ const execute = async <TSchema extends z.ZodType>(
 
     const headers = createHeaders(request.headers);
 
-    const token = await resolveToken(mode, options, request.signal);
+    if (!headers.has('Authorization')) {
+      const token = await resolveToken(mode, options, request.signal);
 
-    throwIfCancelled(request.signal);
+      throwIfCancelled(request.signal);
 
-    if (token !== null) {
-      headers.set('Authorization', `Bearer ${token}`);
+      if (token !== null) {
+        headers.set('Authorization', `Bearer ${token}`);
+      }
+    } else {
+      throwIfCancelled(request.signal);
     }
 
     const response = await client.request<unknown>({
@@ -197,6 +194,8 @@ const execute = async <TSchema extends z.ZodType>(
       data: request.body,
 
       params: request.query,
+
+      ...(request.responseType ? { responseType: request.responseType } : {}),
 
       ...(request.signal ? { signal: request.signal } : {}),
 

@@ -9,6 +9,7 @@ import {
 } from 'firebase-admin/app';
 import { getAuth, type Auth } from 'firebase-admin/auth';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
+import { getStorage, type Storage } from 'firebase-admin/storage';
 
 import { FirebaseConfig } from '../config';
 import { FIREBASE_APP_NAME } from '../constants';
@@ -22,6 +23,8 @@ export class FirebaseService implements OnApplicationShutdown {
   private firestoreInstance: Firestore | undefined;
 
   private authInstance: Auth | undefined;
+
+  private storageInstance: Storage | undefined;
 
   private shutdownPromise: Promise<void> | undefined;
 
@@ -48,6 +51,7 @@ export class FirebaseService implements OnApplicationShutdown {
 
     const options: AppOptions = {
       projectId: configuration.projectId,
+      storageBucket: configuration.storageBucket,
       ...(configuration.mode === 'cloud'
         ? {
             credential: applicationDefault(),
@@ -69,6 +73,8 @@ export class FirebaseService implements OnApplicationShutdown {
       this.firestoreInstance = firestore;
 
       this.authInstance = getAuth(application);
+
+      this.storageInstance = getStorage(application);
 
       this.logger.log(`Firebase initialized: mode=${configuration.mode}`);
     } catch (error) {
@@ -105,11 +111,20 @@ export class FirebaseService implements OnApplicationShutdown {
     return this.authInstance;
   }
 
+  get storage(): Storage {
+    if (!this.storageInstance) {
+      throw new Error('Firebase Storage is not initialized.');
+    }
+
+    return this.storageInstance;
+  }
+
   get isInitialized(): boolean {
     return (
       this.application !== undefined &&
       this.firestoreInstance !== undefined &&
       this.authInstance !== undefined &&
+      this.storageInstance !== undefined &&
       this.shutdownPromise === undefined
     );
   }
@@ -162,6 +177,7 @@ export class FirebaseService implements OnApplicationShutdown {
     this.application = undefined;
     this.firestoreInstance = undefined;
     this.authInstance = undefined;
+    this.storageInstance = undefined;
 
     if (!application) {
       return;

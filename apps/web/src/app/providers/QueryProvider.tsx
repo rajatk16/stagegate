@@ -1,8 +1,8 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { lazy, Suspense, useState, type PropsWithChildren } from 'react';
 
-import { appConfig } from '@/config/appConfig';
-import { createQueryClient } from '@/lib/queryClient';
+import { appConfig } from '@/config';
+import { createQueryClient } from '@/lib';
 
 const QueryDevtools = import.meta.env.DEV
   ? lazy(async () => {

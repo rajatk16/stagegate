@@ -45,17 +45,13 @@ export class AuthenticationGuard implements CanActivate {
 
     const response = http.getResponse<Response>();
 
-    if (mode === AuthenticationMode.PUBLIC && recentAuthMaxAge === undefined) {
+    if (mode === AuthenticationMode.PUBLIC) {
       return true;
     }
 
     response.setHeader('Cache-Control', 'no-store');
 
     try {
-      if (mode !== AuthenticationMode.IDENTITY_ONLY && mode !== AuthenticationMode.AUTHENTICATED) {
-        throw new Error('Invalid authentication mode configuration.');
-      }
-
       const token = extractRequestBearerToken(request);
 
       const identity = await this.authenticationService.verifyIdToken(token);

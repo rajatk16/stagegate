@@ -10,3 +10,5 @@ export * from './users/index.js';
 export * from './auth/index.js';
 export * from './identity/index.js';
 export * from './auth/index.js';
+export * from './userSettings/index.js';
+export * from './account/index.js';

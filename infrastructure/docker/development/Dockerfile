@@ -28,7 +28,7 @@ COPY --chown=node:node apps/admin/package.json apps/admin/package.json
 # Shared package manifests
 COPY --chown=node:node packages/contracts/package.json packages/contracts/package.json
 
-COPY --chown=node:node packages/api-client/package.json packages/api-client/package.json
+COPY --chown=node:node packages/apiClient/package.json packages/apiClient/package.json
 
 COPY --chown=node:node packages/typescript-config/package.json packages/typescript-config/package.json
 
@@ -36,7 +36,7 @@ COPY --chown=node:node packages/eslint-config/package.json packages/eslint-confi
 
 USER node
 
-RUN --mount=type=cache,target=/home/node/.npm,uid=1000,gid=1000 npm ci --include=dev
+RUN --mount=type=cache,target=/home/node/.npm,uid=1000,gid=1000 npm ci --include=dev --prefer-offline
 
 COPY --chown=node:node . .
 

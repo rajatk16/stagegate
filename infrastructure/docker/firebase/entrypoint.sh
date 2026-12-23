@@ -23,9 +23,9 @@ fi
 mkdir -p "$DATA_DIR"
 
 set -- firebase emulators:start \
-  --config /workspace/firebase.docker.json \
+  --config /workspace/firebase.json \
   --project "$PROJECT_ID" \
-  --only auth,firestore \
+  --only auth,firestore,storage \
   --export-on-exit "$EXPORT_DIR"
 
 if [ -f "${EXPORT_DIR}/firebase-export-metadata.json" ]; then

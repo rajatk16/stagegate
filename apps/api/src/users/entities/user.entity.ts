@@ -29,10 +29,16 @@ export class User {
       email: Email.from(props.email).toString(),
       displayName: props.displayName,
       avatarUrl: props.avatarUrl ?? null,
+      avatarObjectPath: props.avatarObjectPath ?? null,
       status: UserStatus.ACTIVE,
       createdAt: now,
       updatedAt: now,
       version: 1,
+      deactivatedAt: null,
+      reactivatedAt: null,
+      sessionRevocationJobId: null,
+      sessionValidAfter: null,
+      deletedAt: null,
     });
   }
 
@@ -43,6 +49,7 @@ export class User {
     const displayName = User.validateDisplayName(snapshot.displayName);
 
     const avatarUrl = User.validateAvatarUrl(snapshot.avatarUrl);
+    const avatarObjectPath = User.validateAvatarObjectPath(snapshot.avatarObjectPath);
 
     User.validateState(snapshot);
 
@@ -51,10 +58,16 @@ export class User {
       email: email.toString(),
       displayName,
       avatarUrl,
+      avatarObjectPath,
       status: snapshot.status,
       createdAt: new Date(snapshot.createdAt.getTime()),
       updatedAt: new Date(snapshot.updatedAt.getTime()),
       version: snapshot.version,
+      deactivatedAt: snapshot.deactivatedAt ? new Date(snapshot.deactivatedAt.getTime()) : null,
+      reactivatedAt: snapshot.reactivatedAt ? new Date(snapshot.reactivatedAt.getTime()) : null,
+      sessionRevocationJobId: snapshot.sessionRevocationJobId,
+      sessionValidAfter: snapshot.sessionValidAfter,
+      deletedAt: snapshot.deletedAt ? new Date(snapshot.deletedAt.getTime()) : null,
     });
   }
 
@@ -74,12 +87,36 @@ export class User {
     return this.state.avatarUrl;
   }
 
+  get avatarObjectPath(): string | null {
+    return this.state.avatarObjectPath;
+  }
+
   get status(): UserStatus {
     return this.state.status;
   }
 
   get version(): number {
     return this.state.version;
+  }
+
+  get deactivatedAt(): Date | null {
+    return this.state.deactivatedAt ? new Date(this.state.deactivatedAt.getTime()) : null;
+  }
+
+  get reactivatedAt(): Date | null {
+    return this.state.reactivatedAt ? new Date(this.state.reactivatedAt.getTime()) : null;
+  }
+
+  get sessionRevocationJobId(): string | null {
+    return this.state.sessionRevocationJobId;
+  }
+
+  get sessionValidAfter(): number | null {
+    return this.state.sessionValidAfter;
+  }
+
+  get deletedAt(): Date | null {
+    return this.state.deletedAt ? new Date(this.state.deletedAt.getTime()) : null;
   }
 
   get isActive(): boolean {
@@ -127,7 +164,19 @@ export class User {
       throw new InvalidUserStatusTransitionError(this.state.status, status);
     }
 
-    return this.withChanges({ status }, now);
+    return this.withChanges(
+      {
+        status,
+        deactivatedAt:
+          status === UserStatus.DEACTIVATED
+            ? now
+            : status === UserStatus.ACTIVE
+              ? null
+              : this.state.deactivatedAt,
+        deletedAt: status === UserStatus.DELETED ? now : this.state.deletedAt,
+      },
+      now,
+    );
   }
 
   toSnapshot(): UserSnapshot {
@@ -135,11 +184,18 @@ export class User {
       ...this.state,
       createdAt: new Date(this.state.createdAt.getTime()),
       updatedAt: new Date(this.state.updatedAt.getTime()),
+      deactivatedAt: this.state.deactivatedAt ? new Date(this.state.deactivatedAt.getTime()) : null,
+      reactivatedAt: this.state.reactivatedAt ? new Date(this.state.reactivatedAt.getTime()) : null,
+      sessionRevocationJobId: this.state.sessionRevocationJobId,
+      sessionValidAfter: this.state.sessionValidAfter,
+      deletedAt: this.state.deletedAt ? new Date(this.state.deletedAt.getTime()) : null,
     };
   }
 
   private withChanges(
-    changes: Partial<Pick<UserSnapshot, 'displayName' | 'avatarUrl' | 'status'>>,
+    changes: Partial<
+      Pick<UserSnapshot, 'displayName' | 'avatarUrl' | 'status' | 'deactivatedAt' | 'deletedAt'>
+    >,
     now: Date,
   ): User {
     if (!(now instanceof Date) || !Number.isFinite(now.getTime())) {
@@ -196,6 +252,18 @@ export class User {
     }
   }
 
+  private static validateAvatarObjectPath(value: string | null): string | null {
+    if (value === null) {
+      return null;
+    }
+
+    if (typeof value !== 'string' || value.length === 0 || hasControlCharacter(value)) {
+      throw new InvalidUserStateError();
+    }
+
+    return value;
+  }
+
   private static validateState(snapshot: UserSnapshot): void {
     if (!Object.values(UserStatus).includes(snapshot.status)) {
       throw new InvalidUserStateError();
@@ -211,6 +279,31 @@ export class User {
       !Number.isFinite(snapshot.createdAt.getTime()) ||
       !Number.isFinite(snapshot.updatedAt.getTime()) ||
       snapshot.updatedAt.getTime() < snapshot.createdAt.getTime()
+    ) {
+      throw new InvalidUserStateError();
+    }
+
+    if (
+      (snapshot.deactivatedAt !== null &&
+        (!(snapshot.deactivatedAt instanceof Date) ||
+          !Number.isFinite(snapshot.deactivatedAt.getTime()))) ||
+      (snapshot.reactivatedAt !== null &&
+        (!(snapshot.reactivatedAt instanceof Date) ||
+          !Number.isFinite(snapshot.reactivatedAt.getTime()))) ||
+      (snapshot.deletedAt !== null &&
+        (!(snapshot.deletedAt instanceof Date) || !Number.isFinite(snapshot.deletedAt.getTime())))
+    ) {
+      throw new InvalidUserStateError();
+    }
+
+    if (
+      (snapshot.sessionRevocationJobId !== null &&
+        (typeof snapshot.sessionRevocationJobId !== 'string' ||
+          snapshot.sessionRevocationJobId.length === 0 ||
+          hasControlCharacter(snapshot.sessionRevocationJobId))) ||
+      (snapshot.sessionValidAfter !== null &&
+        (typeof snapshot.sessionValidAfter !== 'number' ||
+          !Number.isFinite(snapshot.sessionValidAfter)))
     ) {
       throw new InvalidUserStateError();
     }

@@ -1,4 +1,10 @@
-import { CallHandler, ExecutionContext, Injectable, NestInterceptor } from '@nestjs/common';
+import {
+  CallHandler,
+  ExecutionContext,
+  Injectable,
+  NestInterceptor,
+  StreamableFile,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { map, Observable } from 'rxjs';
 
@@ -28,16 +34,20 @@ export class ResponseInterceptor implements NestInterceptor<unknown, unknown> {
     }
 
     return next.handle().pipe(
-      map(
-        (data: unknown): ApiSuccessResponse<unknown> => ({
+      map((data: unknown): ApiSuccessResponse<unknown> | StreamableFile => {
+        if (data instanceof StreamableFile) {
+          return data;
+        }
+
+        return {
           success: true,
           data: data ?? null,
           meta: {
             requestId: this.context.require().requestId,
             timestamp: new Date().toISOString(),
           },
-        }),
-      ),
+        };
+      }),
     );
   }
 }

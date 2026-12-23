@@ -9,6 +9,7 @@ import {
 
 import { UserDomainError, UserErrorCode, UsersService } from '../../users';
 import { SessionError } from '../errors';
+import { assertSessionValidity } from '../policies';
 import { VerifiedFirebaseIdentity } from '../types';
 
 @Injectable()
@@ -43,11 +44,15 @@ export class AuthenticatedUserService {
         throw new SessionError(IdentityErrorCode.ACCOUNT_INACTIVE);
     }
 
+    assertSessionValidity(identity.authenticatedAt, user.sessionValidAfter);
+
     return Object.freeze({
       userId: user.id.toString(),
       email: user.email.toString(),
       displayName: user.displayName,
-      avatarUrl: user.avatarUrl,
+      avatarUrl: user.avatarObjectPath
+        ? `/users/me/avatar/content?v=${user.version.toString()}`
+        : user.avatarUrl,
       status: UserStatus.ACTIVE,
     });
   }

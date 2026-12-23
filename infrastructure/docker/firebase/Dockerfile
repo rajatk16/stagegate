@@ -23,7 +23,10 @@ RUN mkdir -p /workspace /data /home/node/.cache/firebase/emulators && chown -R n
 
 WORKDIR /workspace
 
-COPY --chown=node:node infrastructure/firebase/firebase.docker.json infrastructure/firebase/.firebaserc infrastructure/firebase/firestore.rules infrastructure/firebase/firestore.indexes.json ./
+COPY --chown=node:node infrastructure/firebase/firebase.json infrastructure/firebase/.firebaserc infrastructure/firebase/firestore.rules infrastructure/firebase/firestore.indexes.json infrastructure/firebase/storage.rules ./
+
+# Keep the host configuration on loopback; containers must accept peer connections.
+RUN node -e 'const fs = require("node:fs"); const config = JSON.parse(fs.readFileSync("firebase.json", "utf8")); for (const emulator of Object.values(config.emulators)) { if (emulator && typeof emulator === "object" && "host" in emulator) emulator.host = "0.0.0.0"; } fs.writeFileSync("firebase.json", JSON.stringify(config, null, 2));'
 
 COPY --chmod=755 infrastructure/docker/firebase/entrypoint.sh /usr/local/bin/firebase-entrypoint
 
@@ -31,7 +34,7 @@ USER node
 
 RUN java -version && firebase --version && firebase setup:emulators:firestore
 
-EXPOSE 9099 8080 4001 4400 4500
+EXPOSE 9099 8080 9199 4001 4400 4500
 
 STOPSIGNAL SIGINT
 

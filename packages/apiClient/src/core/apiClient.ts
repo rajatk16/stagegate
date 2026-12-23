@@ -1,9 +1,14 @@
 import { HealthApi } from '../resources/health.api.js';
 
 import { createHttpClients } from './createHttpClient.js';
-import { executeApiRequest } from './request.js';
+import { executeApiRequest, executeRawRequest } from './request.js';
 
-import type { ApiClientOptions, ApiRequest, RequestOptions } from './apiClient.types.js';
+import type {
+  ApiClientOptions,
+  ApiRequest,
+  RawApiRequest,
+  RequestOptions,
+} from './apiClient.types.js';
 import type { ApiSuccessResponse } from '@stagegate/contracts';
 import type { AxiosInstance } from 'axios';
 import type z from 'zod';
@@ -29,6 +34,12 @@ export class StageGateApiClient {
     request: ApiRequest<TSchema>,
   ): Promise<ApiSuccessResponse<z.output<TSchema>>> {
     return executeApiRequest(this.http, request, this.options);
+  }
+
+  requestRaw<TSchema extends z.ZodType>(
+    request: RawApiRequest<TSchema>,
+  ): Promise<z.output<TSchema>> {
+    return executeRawRequest(this.http, request, this.options);
   }
 
   async get<TSchema extends z.ZodType>(

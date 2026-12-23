@@ -1,6 +1,6 @@
 import { env } from './env';
 
-export const resolveApiBaseUrl = (baseUrl: string, origin: string): string => {
+const resolveApiBaseUrl = (baseUrl: string, origin: string): string => {
   if (baseUrl === '/api/v1') {
     return new URL(baseUrl, origin).toString();
   }

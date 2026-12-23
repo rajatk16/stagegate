@@ -74,5 +74,7 @@ export const configureApp = (app: NestExpressApplication): void => {
 
   app.useGlobalPipes(createValidationPipe());
 
+  app.enableShutdownHooks();
+
   configureSwagger(app, config);
 };
