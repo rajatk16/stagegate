@@ -1,9 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { Timestamp, Transaction } from 'firebase-admin/firestore';
 
 import {
+  AccountErrorCode,
   AccountDeletionJobStatus,
   AccountDetails,
+  EmailChangeStatus,
   AccountLifecycleAction,
   AccountLifecycleStatus,
   AccountSessionRevocationStatus,
@@ -14,6 +16,7 @@ import { FirebaseService } from '../../firebase';
 import { firebaseUidKey } from '../../users';
 import { ACCOUNT_COLLECTION } from '../constants';
 import {
+  AccountError,
   accountIdentityConflict,
   accountNotFound,
   accountVersionConflict,
@@ -25,6 +28,7 @@ import { AccountLifecyclePolicy } from '../policies';
 import {
   AccountDeletionJob,
   AccountDocument,
+  EmailChangeDocument,
   AccountIdentity,
   AccountSessionRevocationJob,
 } from '../types';
@@ -162,6 +166,20 @@ export class AccountRepository {
 
       if (account.sessionValidAfter && identity.authenticatedAt < account.sessionValidAfter) {
         throw freshAuthenticationRequired();
+      }
+
+      const emailChangeSnapshot = await tx.get(
+        this.db.collection('accountEmailChanges').doc(account.id),
+      );
+
+      const emailChange = emailChangeSnapshot.data() as EmailChangeDocument | undefined;
+
+      if (emailChange && emailChange.status !== EmailChangeStatus.COMPLETED) {
+        throw new AccountError(
+          HttpStatus.CONFLICT,
+          AccountErrorCode.EMAIL_CHANGE_ALREADY_PENDING,
+          'Resolve your pending email change before deactivating your account.',
+        );
       }
 
       const now = Timestamp.now();

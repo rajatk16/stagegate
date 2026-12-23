@@ -1,6 +1,7 @@
 import type {
   AccountDeletionJobStatus,
   AccountSessionRevocationStatus,
+  EmailChangeStatus,
   UserStatus,
 } from '@stagegate/contracts';
 import type { Timestamp } from 'firebase-admin/firestore';
@@ -70,4 +71,23 @@ export interface AccountEmailChangeDocument {
   requestedEmail: string;
   createdAt: Timestamp;
   expiresAt: Timestamp;
+}
+
+export interface EmailChangeDocument {
+  requestId: string;
+  userId: string;
+  firebaseUid: string;
+  previousEmail: string;
+  requestedEmail: string;
+  status: EmailChangeStatus;
+  requestedAt: Timestamp;
+  expiresAt: Timestamp;
+  completedAt: Timestamp | null;
+}
+
+export interface EmailReservationDocument {
+  requestId: string;
+  userId: string;
+  firebaseUid: string;
+  createdAt: Timestamp;
 }

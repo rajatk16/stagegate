@@ -2,28 +2,39 @@ import { Module } from '@nestjs/common';
 
 import { FirebaseModule } from '../firebase';
 
-import { AccountController, AccountRecoveryController } from './controllers';
+import {
+  AccountController,
+  AccountEmailController,
+  AccountEmailRecoveryController,
+  AccountRecoveryController,
+} from './controllers';
 import { SessionRevocationWorker } from './jobs';
 import { AccountLifecyclePolicy } from './policies';
-import { AccountRepository, SessionRevocationRepository } from './repositories';
 import {
-  AccountDeletionService,
-  AccountLifecycleService,
-  SessionRevocationService,
-} from './services';
+  AccountEmailRepository,
+  AccountRepository,
+  SessionRevocationRepository,
+} from './repositories';
+import { AccountEmailService, AccountLifecycleService, SessionRevocationService } from './services';
 
 @Module({
   imports: [FirebaseModule],
-  controllers: [AccountController, AccountRecoveryController],
+  controllers: [
+    AccountController,
+    AccountRecoveryController,
+    AccountEmailController,
+    AccountEmailRecoveryController,
+  ],
   providers: [
     AccountLifecyclePolicy,
     AccountRepository,
     SessionRevocationRepository,
+    AccountEmailRepository,
     AccountLifecycleService,
     SessionRevocationService,
+    AccountEmailService,
     SessionRevocationWorker,
-    AccountDeletionService,
   ],
-  exports: [AccountLifecycleService],
+  exports: [AccountLifecycleService, AccountEmailService],
 })
 export class AccountModule {}

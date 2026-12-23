@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 
 import {
+  AccountErrorCode,
   AuthenticatedUser,
   IdentityErrorCode,
   SessionErrorCode,
@@ -30,7 +31,13 @@ export class AuthenticatedUserService {
     }
 
     if (user.email.toString() !== identity.email) {
-      throw new SessionError(IdentityErrorCode.IDENTITY_CONFLICT);
+      throw new HttpException(
+        {
+          code: AccountErrorCode.EMAIL_CHANGE_RECONCILIATION_REQUIRED,
+          message: 'Your account email needs to be synchronized.',
+        },
+        HttpStatus.CONFLICT,
+      );
     }
 
     switch (user.status) {

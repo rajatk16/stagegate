@@ -2,6 +2,9 @@
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
 import { Link, Navigate, useLocation } from 'react-router';
 
+import { AccountErrorCode } from '@stagegate/contracts';
+
+import { paths } from '@/app/router/paths';
 import { PageContainer } from '@/components/common';
 import { Button } from '@/components/ui';
 
@@ -35,6 +38,25 @@ export const AuthStatusPage = () => {
 
   if (state.status !== 'BLOCKED' && state.status !== 'ERROR') {
     return <AuthLoading />;
+  }
+
+  if (
+    state.status === 'BLOCKED' &&
+    state.error.code === AccountErrorCode.EMAIL_CHANGE_RECONCILIATION_REQUIRED.toString()
+  ) {
+    return (
+      <PageContainer>
+        <div className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            Your verified email address has changed. Synchronize your account to continue.
+          </p>
+
+          <Button asChild className="w-full">
+            <Link to={paths.auth.emailChangeRecovery}>Synchronize email address</Link>
+          </Button>
+        </div>
+      </PageContainer>
+    );
   }
 
   if (state.status === 'BLOCKED' && state.error.code === 'ACCOUNT_INACTIVE') {
