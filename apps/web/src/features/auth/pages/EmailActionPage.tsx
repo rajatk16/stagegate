@@ -20,8 +20,7 @@ export const EmailActionPage = () => {
   const action = useAuthAction();
 
   const [verified, setVerified] = useState(false);
-  const [emailActionResult, setEmailActionResult] =
-    useState<EmailActionResult | null>(null);
+  const [emailActionResult, setEmailActionResult] = useState<EmailActionResult | null>(null);
 
   if (emailActionResult) {
     return (
