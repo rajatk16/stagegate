@@ -3,16 +3,25 @@ import { useRef, useState } from 'react';
 import { Navigate } from 'react-router';
 import { toast } from 'sonner';
 
+import { AccountErrorCode } from '@stagegate/contracts';
+
 import { paths } from '@/app/router/paths';
 import { Button, Skeleton } from '@/components/ui';
-import { LogoutButton, normalizeAuthError, useAuth, useAuthSession } from '@/features/auth';
+import {
+  isEmailRecoveryErrorCode,
+  LogoutButton,
+  normalizeAuthError,
+  useAuth,
+  useAuthSession,
+} from '@/features/auth';
 
+import { DeleteAccountCard } from '../components/DeleteAccountCard';
 import { useReconcileEmailChange } from '../hooks';
 import { captureAccountOperationSession, isAccountOperationCurrent } from '../utils';
 
 export const EmailChangeRecoveryPage = () => {
   const session = useAuthSession();
-  const { identity, isLoading } = useAuth();
+  const { identity, isLoading, state } = useAuth();
   const reconcile = useReconcileEmailChange();
 
   const [message, setMessage] = useState<string | null>(null);
@@ -77,6 +86,16 @@ export const EmailChangeRecoveryPage = () => {
     );
   }
 
+  if (
+    state.status === 'BLOCKED' &&
+    state.error.code === AccountErrorCode.ACCOUNT_DELETION_PENDING.toString()
+  ) {
+    return <Navigate to={paths.auth.deletionAccepted} replace />;
+  }
+
+  const hasRestrictedRecoveryIdentity =
+    state.status === 'BLOCKED' && isEmailRecoveryErrorCode(state.error.code);
+
   return (
     <section className="mx-auto w-full max-w-md space-y-6 text-center">
       <div className="mx-auto size-16 items-center justify-center rounded-full bg-muted">
@@ -100,6 +119,11 @@ export const EmailChangeRecoveryPage = () => {
       <Button className="w-full" disabled={reconcile.isPending} onClick={() => void recover()}>
         {reconcile.isPending ? 'Synchronizing...' : 'Synchronize account'}
       </Button>
+      {hasRestrictedRecoveryIdentity && (
+        <div className="text-left">
+          <DeleteAccountCard />
+        </div>
+      )}
       <LogoutButton className="w-full" />
     </section>
   );

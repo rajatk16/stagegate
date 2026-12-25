@@ -13,6 +13,15 @@ import { SessionError } from '../errors';
 import { assertSessionValidity } from '../policies';
 import { VerifiedFirebaseIdentity } from '../types';
 
+const accountDeletedException = (): HttpException =>
+  new HttpException(
+    {
+      code: AccountErrorCode.ACCOUNT_DELETED,
+      message: 'This account is no longer available.',
+    },
+    HttpStatus.FORBIDDEN,
+  );
+
 @Injectable()
 export class AuthenticatedUserService {
   constructor(private readonly usersService: UsersService) {}
@@ -30,6 +39,25 @@ export class AuthenticatedUserService {
       throw new SessionError(SessionErrorCode.IDENTITY_NOT_ACTIVATED);
     }
 
+    switch (user.status) {
+      case UserStatus.ACTIVE:
+        break;
+      case UserStatus.SUSPENDED:
+        throw new SessionError(IdentityErrorCode.ACCOUNT_SUSPENDED);
+      case UserStatus.DELETION_PENDING:
+        throw new HttpException(
+          {
+            code: AccountErrorCode.ACCOUNT_DELETION_PENDING,
+            message: 'Your account is being permanently deleted.',
+          },
+          HttpStatus.FORBIDDEN,
+        );
+      case UserStatus.DELETED:
+        throw accountDeletedException();
+      case UserStatus.DEACTIVATED:
+        throw new SessionError(IdentityErrorCode.ACCOUNT_INACTIVE);
+    }
+
     if (user.email.toString() !== identity.email) {
       throw new HttpException(
         {
@@ -38,17 +66,6 @@ export class AuthenticatedUserService {
         },
         HttpStatus.CONFLICT,
       );
-    }
-
-    switch (user.status) {
-      case UserStatus.ACTIVE:
-        break;
-      case UserStatus.SUSPENDED:
-        throw new SessionError(IdentityErrorCode.ACCOUNT_SUSPENDED);
-      case UserStatus.DELETED:
-        throw new SessionError(IdentityErrorCode.ACCOUNT_DELETED);
-      case UserStatus.DEACTIVATED:
-        throw new SessionError(IdentityErrorCode.ACCOUNT_INACTIVE);
     }
 
     assertSessionValidity(identity.authenticatedAt, user.sessionValidAfter);
@@ -64,9 +81,11 @@ export class AuthenticatedUserService {
     });
   }
 
-  private mapResolutionError(error: unknown): SessionError {
+  private mapResolutionError(error: unknown): SessionError | HttpException {
     if (error instanceof UserDomainError) {
       switch (error.code) {
+        case UserErrorCode.IDENTITY_DELETED:
+          return accountDeletedException();
         case UserErrorCode.IDENTITY_CONFLICT:
         case UserErrorCode.EMAIL_ALREADY_IN_USE:
           return new SessionError(IdentityErrorCode.IDENTITY_CONFLICT, { cause: error });

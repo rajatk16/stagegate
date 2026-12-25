@@ -16,6 +16,9 @@ export const mapIdentityPersistenceError = (error: unknown): IdentityError => {
   }
 
   switch (getErrorCode(error)) {
+    case 'IDENTITY_DELETED':
+      return new IdentityError(IdentityErrorCode.ACCOUNT_DELETED);
+
     case 'IDENTITY_CONFLICT':
     case 'EMAIL_ALREADY_IN_USE':
       return new IdentityError(IdentityErrorCode.IDENTITY_CONFLICT);

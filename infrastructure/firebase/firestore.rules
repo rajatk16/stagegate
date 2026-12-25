@@ -31,6 +31,10 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    match /accountDeletionJobs/{userId} {
+      allow read, write: if false;
+    }
+
     match /accountSessionRevocationJobs/{jobId} {
       allow read, write: if false;
     }
@@ -44,6 +48,14 @@ service cloud.firestore {
     }
 
     match /accountEmailReservations/{emailKey} {
+      allow read, write: if false;
+    }
+
+    match /deletedAuthIdentities/{identityKey} {
+      allow read, write: if false;
+    }
+
+    match /deletedUsers/{userId} {
       allow read, write: if false;
     }
   }

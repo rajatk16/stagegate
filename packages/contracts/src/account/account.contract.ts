@@ -40,10 +40,6 @@ export interface DeactivateAccountRequest {
   expectedVersion: number;
 }
 
-export interface DeleteAccountRequest {
-  confirmation: 'DELETE';
-}
-
 export interface AccountLifecycleResponse {
   readonly status: UserStatus;
 }
@@ -67,8 +63,4 @@ export enum AccountDeletionJobStatus {
   RETRY = 'RETRY',
   COMPLETED = 'COMPLETED',
   FAILED = 'FAILED',
-}
-
-export interface AccountDeletionResponse {
-  readonly accepted: true;
 }

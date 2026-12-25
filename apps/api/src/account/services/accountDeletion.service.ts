@@ -1,40 +1,17 @@
 import { Injectable } from '@nestjs/common';
 
-import { UserStatus } from '@stagegate/contracts';
+import { AccountDeletionStatusResponse } from '@stagegate/contracts';
 
-import { FirebaseService } from '../../firebase';
-import { UserDocument } from '../../users';
-import { AccountDeletionJob } from '../types';
+import { AccountDeletionRepository } from '../repositories';
+import { AccountIdentity } from '../types';
 
 @Injectable()
 export class AccountDeletionService {
-  constructor(private readonly firebaseService: FirebaseService) {}
+  constructor(private readonly repository: AccountDeletionRepository) {}
 
-  cleanup = async (job: AccountDeletionJob): Promise<void> => {
-    const db = this.firebaseService.firestore;
+  request = async (identity: AccountIdentity) => this.repository.request(identity);
 
-    const userRef = db.collection('users').doc(job.userId);
-
-    const snapshot = await userRef.get();
-
-    if (!snapshot.exists || (snapshot.data() as UserDocument).status !== UserStatus.DELETED) {
-      throw new Error('Account is not eligible for deletion cleanup.');
-    }
-
-    try {
-      await this.firebaseService.auth.deleteUser(job.firebaseUid);
-    } catch (error) {
-      if ((error as { code?: string }).code !== 'auth/user-not-found') {
-        throw error;
-      }
-    }
-
-    await this.firebaseService.storage.bucket().deleteFiles({
-      prefix: `avatars/${job.userId}/`,
-    });
-
-    await db.collection('userPreferences').doc(job.userId).delete();
-
-    await db.collection('accountEmailChanges').doc(job.userId).delete();
-  };
+  getStatus = async (identity: AccountIdentity): Promise<AccountDeletionStatusResponse> => ({
+    deletion: await this.repository.getStatus(identity.uid),
+  });
 }

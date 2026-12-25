@@ -8,6 +8,20 @@ export class AccountError extends HttpException {
   }
 }
 
+export class DeletionIntegrityError extends Error {
+  constructor(readonly code: string) {
+    super(code);
+    this.name = 'DeletionIntegrityError';
+  }
+}
+
+export class DeletionLeaseLostError extends Error {
+  constructor() {
+    super('Deletion worker lease lost.');
+    this.name = 'DeletionLeaseLostError';
+  }
+}
+
 export const accountNotFound = (): AccountError =>
   new AccountError(
     HttpStatus.NOT_FOUND,

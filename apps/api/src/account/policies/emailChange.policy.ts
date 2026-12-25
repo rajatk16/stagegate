@@ -26,8 +26,14 @@ export const assertEmailChanged = (currentEmail: string, requestedEmail: string)
   }
 };
 
+// Expiration does not resolve the request or release its reservation.
+export const isTerminalEmailChange = (status: EmailChangeStatus): boolean =>
+  status === EmailChangeStatus.COMPLETED ||
+  status === EmailChangeStatus.RECOVERED ||
+  status === EmailChangeStatus.ABANDONED;
+
 export const assertNoPendingEmailChange = (change: EmailChangeDocument | null): void => {
-  if (change && change.status !== EmailChangeStatus.COMPLETED) {
+  if (change && !isTerminalEmailChange(change.status)) {
     throw new AccountError(
       HttpStatus.CONFLICT,
       AccountErrorCode.EMAIL_CHANGE_ALREADY_PENDING,
@@ -40,8 +46,8 @@ export const resolveEmailChangeStatus = (
   change: EmailChangeDocument,
   now = Date.now(),
 ): EmailChangeStatus => {
-  if (change.status === EmailChangeStatus.COMPLETED) {
-    return EmailChangeStatus.COMPLETED;
+  if (isTerminalEmailChange(change.status)) {
+    return change.status;
   }
 
   if (change.status === EmailChangeStatus.EXPIRED || change.expiresAt.toMillis() <= now) {

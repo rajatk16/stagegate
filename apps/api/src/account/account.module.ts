@@ -4,18 +4,27 @@ import { FirebaseModule } from '../firebase';
 
 import {
   AccountController,
+  AccountDeletionController,
   AccountEmailController,
   AccountEmailRecoveryController,
   AccountRecoveryController,
 } from './controllers';
-import { SessionRevocationWorker } from './jobs';
+import { AccountDeletionWorker, SessionRevocationWorker } from './jobs';
 import { AccountLifecyclePolicy } from './policies';
 import {
+  AccountDeletionRepository,
   AccountEmailRepository,
   AccountRepository,
   SessionRevocationRepository,
 } from './repositories';
-import { AccountEmailService, AccountLifecycleService, SessionRevocationService } from './services';
+import {
+  AccountDeletionCleanupService,
+  AccountDeletionService,
+  AccountEmailService,
+  AccountLifecycleService,
+  EmailRecoveryService,
+  SessionRevocationService,
+} from './services';
 
 @Module({
   imports: [FirebaseModule],
@@ -24,6 +33,7 @@ import { AccountEmailService, AccountLifecycleService, SessionRevocationService 
     AccountRecoveryController,
     AccountEmailController,
     AccountEmailRecoveryController,
+    AccountDeletionController,
   ],
   providers: [
     AccountLifecyclePolicy,
@@ -34,6 +44,11 @@ import { AccountEmailService, AccountLifecycleService, SessionRevocationService 
     SessionRevocationService,
     AccountEmailService,
     SessionRevocationWorker,
+    AccountDeletionRepository,
+    AccountDeletionService,
+    AccountDeletionCleanupService,
+    AccountDeletionWorker,
+    EmailRecoveryService,
   ],
   exports: [AccountLifecycleService, AccountEmailService],
 })

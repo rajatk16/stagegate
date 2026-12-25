@@ -1,171 +1,162 @@
 import { randomUUID } from 'node:crypto';
 
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnApplicationShutdown } from '@nestjs/common';
 import { Interval } from '@nestjs/schedule';
-import { DocumentReference, Timestamp, Transaction } from 'firebase-admin/firestore';
 
-import { AccountDeletionJobStatus } from '@stagegate/contracts';
+import { AccountDeletionStage } from '@stagegate/contracts';
 
-import { FirebaseService } from '../../firebase';
-import { AccountDeletionService } from '../services';
-import { type AccountDeletionJob } from '../types';
-
-const LEASE_MS = 5 * 60_000;
-const MAX_ATTEMPTS = 12;
+import { DELETION_CONFIG } from '../constants';
+import { DeletionIntegrityError, DeletionLeaseLostError } from '../errors';
+import { AccountDeletionRepository } from '../repositories';
+import { AccountDeletionCleanupService } from '../services';
+import { ClaimedDeletionJob } from '../types';
 
 @Injectable()
-export class AccountDeletionWorker {
+export class AccountDeletionWorker implements OnApplicationShutdown {
   private readonly logger = new Logger(AccountDeletionWorker.name);
 
-  private running = false;
+  private readonly workerId = randomUUID();
+
+  private stopping = false;
+
+  private currentrun: Promise<void> | null = null;
 
   constructor(
-    private readonly firebase: FirebaseService,
-    private readonly deletion: AccountDeletionService,
+    private readonly repository: AccountDeletionRepository,
+    private readonly cleanup: AccountDeletionCleanupService,
   ) {}
 
-  private get db() {
-    return this.firebase.firestore;
-  }
-
-  @Interval(15_000)
-  async poll(): Promise<void> {
-    if (this.running) {
-      return;
+  @Interval('account-deletion-worker', DELETION_CONFIG.WORKER_INTERVAL_MS)
+  async tick(): Promise<void> {
+    if (this.stopping || this.currentrun) {
+      return Promise.resolve();
     }
 
-    this.running = true;
+    const run = this.runBatch()
+      .catch(() => {
+        this.logger.error('Account deletion batch failed.');
+      })
+      .finally(() => {
+        this.currentrun = null;
+      });
+
+    this.currentrun = run;
+
+    return run;
+  }
+
+  private runBatch = async (): Promise<void> => {
+    const userIds = await this.repository.findDueJobs();
+
+    for (const userId of userIds) {
+      if (this.stopping) {
+        break;
+      }
+
+      const job = await this.repository.claim(userId, this.workerId);
+
+      if (!job) {
+        continue;
+      }
+
+      await this.process(job);
+    }
+  };
+
+  private async process(job: ClaimedDeletionJob): Promise<void> {
+    let leaseLost = false;
+
+    let renewal: Promise<void> | null = null;
+
+    const renew = async () => {
+      if (leaseLost) {
+        throw new DeletionLeaseLostError();
+      }
+
+      renewal ??= this.repository
+        .renewLease(job)
+        .catch((error: unknown) => {
+          leaseLost = true;
+          throw error;
+        })
+        .finally(() => {
+          renewal = null;
+        });
+
+      await renewal;
+    };
+
+    const heartbeat = setInterval(
+      () => {
+        void renew().catch(() => {
+          leaseLost = true;
+        });
+      },
+      Math.floor(DELETION_CONFIG.LEASE_DURATION_MS / 3),
+    );
+
+    heartbeat.unref();
 
     try {
-      const now = Timestamp.now();
+      await renew();
 
-      const candidates = await this.db
-        .collection('accountDeletionJobs')
-        .where('status', 'in', [
-          AccountDeletionJobStatus.PENDING,
-          AccountDeletionJobStatus.RETRY,
-          AccountDeletionJobStatus.PROCESSING,
-        ])
-        .where('nextAttemptAt', '<=', now)
-        .orderBy('nextAttemptAt')
-        .limit(10)
-        .get();
-
-      for (const candidate of candidates.docs) {
-        await this.process(candidate.ref);
+      switch (job.stage) {
+        case AccountDeletionStage.DELETE_AUTH_IDENTITY:
+          await this.cleanup.deleteAuthIdentity(job);
+          await renew();
+          await this.repository.advance(job, AccountDeletionStage.DELETE_STORAGE);
+          break;
+        case AccountDeletionStage.DELETE_STORAGE:
+          await this.cleanup.deleteStorage(job, renew);
+          await renew();
+          await this.repository.advance(job, AccountDeletionStage.DELETE_PERSONAL_DATA);
+          break;
+        case AccountDeletionStage.DELETE_PERSONAL_DATA:
+          await this.cleanup.deletePersonalData(job, renew);
+          await renew();
+          await this.repository.advance(job, AccountDeletionStage.FINALIZE);
+          break;
+        case AccountDeletionStage.FINALIZE:
+          await this.cleanup.assertAuthIdentityDeleted(job);
+          await renew();
+          await this.repository.finalize(job);
+          break;
+        case AccountDeletionStage.COMPLETED:
+        default:
+          throw new DeletionIntegrityError('UNKNOWN_DELETION_STAGE');
       }
-    } catch {
-      this.logger.error('Account deletion polling failed.');
+    } catch (error) {
+      if (error instanceof DeletionLeaseLostError) {
+        return;
+      }
+
+      const permanent = error instanceof DeletionIntegrityError;
+
+      const code = permanent ? error.code : 'DELETION_OPERATION_FAILED';
+
+      try {
+        await this.repository.fail(job, code, permanent);
+      } catch {
+        // A replacement worker can resume after the current lease expires.
+      }
+
+      this.logger.warn({
+        event: 'account_deletion_stage_failed',
+        deletionId: job.deletionId,
+        stage: job.stage,
+        errorCode: code,
+        attempts: job.attempts,
+      });
     } finally {
-      this.running = false;
+      clearInterval(heartbeat);
     }
   }
 
-  private async claim(ref: DocumentReference, owner: string): Promise<AccountDeletionJob | null> {
-    return this.db.runTransaction(async (tx: Transaction) => {
-      const snapshot = await tx.get(ref);
+  async onApplicationShutdown() {
+    this.stopping = true;
 
-      if (!snapshot.exists) {
-        return null;
-      }
-
-      const job = snapshot.data() as AccountDeletionJob;
-
-      const now = Date.now();
-
-      if (
-        job.status === AccountDeletionJobStatus.COMPLETED ||
-        job.status === AccountDeletionJobStatus.FAILED ||
-        job.nextAttemptAt.toMillis() > now
-      ) {
-        return null;
-      }
-
-      if (job.leaseExpiresAt && job.leaseExpiresAt.toMillis() > now) {
-        return null;
-      }
-
-      const leaseExpiresAt = Timestamp.fromMillis(now + LEASE_MS);
-
-      const next: AccountDeletionJob = {
-        ...job,
-        status: AccountDeletionJobStatus.PROCESSING,
-        attempts: job.attempts + 1,
-        leaseOwner: owner,
-        leaseExpiresAt,
-        nextAttemptAt: leaseExpiresAt,
-        updatedAt: Timestamp.now(),
-      };
-
-      tx.update(ref, next);
-
-      return next;
-    });
-  }
-
-  private async process(ref: DocumentReference): Promise<void> {
-    const owner = randomUUID();
-
-    const job = await this.claim(ref, owner);
-
-    if (!job) {
-      return;
+    if (this.currentrun) {
+      await this.currentrun;
     }
-
-    try {
-      await this.deletion.cleanup(job);
-
-      await this.recordCleanupSuccess(ref, owner);
-    } catch {
-      await this.recordFailure(ref, owner, job.attempts);
-
-      this.logger.warn('Account deletion requires another attempt.');
-    }
-  }
-
-  private async recordCleanupSuccess(ref: DocumentReference, owner: string): Promise<void> {
-    await this.db.runTransaction(async (tx: Transaction) => {
-      const snapshot = await tx.get(ref);
-      const job = snapshot.data() as AccountDeletionJob;
-
-      if (job.leaseOwner !== owner) {
-        return;
-      }
-
-      tx.update(ref, {
-        status: AccountDeletionJobStatus.FAILED,
-        failureReason: 'FINALIZATION_REQUIRED',
-        leaseOwner: null,
-        leaseExpiresAt: null,
-        updatedAt: Timestamp.now(),
-      });
-    });
-  }
-
-  private async recordFailure(
-    ref: DocumentReference,
-    owner: string,
-    attempts: number,
-  ): Promise<void> {
-    const delay = Math.min(30_000 * 2 ** Math.min(attempts - 1, 10), 60 * 60_000);
-
-    await this.db.runTransaction(async (tx: Transaction) => {
-      const snapshot = await tx.get(ref);
-      const job = snapshot.data() as AccountDeletionJob;
-      if (job.leaseOwner !== owner) {
-        return;
-      }
-
-      tx.update(ref, {
-        status:
-          attempts >= MAX_ATTEMPTS
-            ? AccountDeletionJobStatus.FAILED
-            : AccountDeletionJobStatus.RETRY,
-        leaseOwner: null,
-        leaseExpiresAt: null,
-        nextAttemptAt: Timestamp.fromMillis(Date.now() + delay),
-        updatedAt: Timestamp.now(),
-      });
-    });
   }
 }

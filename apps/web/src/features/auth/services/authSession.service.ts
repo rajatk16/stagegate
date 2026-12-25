@@ -120,28 +120,7 @@ export class AuthSessionService {
         return;
       }
 
-      if (isTerminalSessionError(error)) {
-        this.invalidateSession(error, principal);
-
-        return;
-      }
-
-      if (isBlockedAccountError(error) || getAuthErrorCode(error) === 'EMAIL_NOT_VERIFIED') {
-        this.restrictSession(error, principal);
-
-        return;
-      }
-
-      this.generation += 1;
-      this.revision += 1;
-      this.controller?.abort();
-      this.pendingResolution = undefined;
-      this.clearApplicationCache();
-      useAuthStore.getState().transition({
-        status: 'ERROR',
-        identity: summarizeFirebaseUser(principal),
-        error: normalizeAuthError(error),
-      });
+      this.handleSessionError(error, principal);
     }
   }
 
@@ -163,12 +142,15 @@ export class AuthSessionService {
 
   private isCurrent(user: User, generation: number, revision: number): boolean {
     return (
-      !this.stopped &&
+      this.isLivePrincipal(user) &&
       this.principal === user &&
-      firebaseAuth.currentUser === user &&
       this.generation === generation &&
       this.revision === revision
     );
+  }
+
+  private isLivePrincipal(user: User): boolean {
+    return !this.stopped && !this.logoutTask && firebaseAuth.currentUser === user;
   }
 
   private clearApplicationCache(): void {
@@ -338,46 +320,23 @@ export class AuthSessionService {
         return;
       }
 
-      if (isTerminalSessionError(error)) {
-        this.invalidateSession(error, principal);
-
-        return;
-      }
-
-      if (getAuthErrorCode(error) === 'EMAIL_NOT_VERIFIED') {
-        this.clearApplicationCache();
-
-        useAuthStore.getState().transition({
-          status: 'EMAIL_UNVERIFIED',
-          identity,
-        });
-
-        return;
-      }
-
-      this.clearApplicationCache();
-
-      useAuthStore.getState().transition({
-        status: isBlockedAccountError(error) ? 'BLOCKED' : 'ERROR',
-
-        identity,
-
-        error: normalizeAuthError(error),
-      });
+      this.handleSessionError(error, principal);
     }
   }
 
   async refreshSession(): Promise<void> {
     const user = firebaseAuth.currentUser;
 
-    if (!user || this.logoutTask) {
+    if (!user || !this.isLivePrincipal(user)) {
       return;
     }
+
+    const generation = this.generation;
 
     try {
       const refreshedUser = await firebaseAuthService.reloadCurrentUser();
 
-      if (this.stopped || firebaseAuth.currentUser !== user) {
+      if (this.generation !== generation || !this.isLivePrincipal(user)) {
         return;
       }
 
@@ -395,26 +354,38 @@ export class AuthSessionService {
 
       await this.resolve(refreshedUser);
     } catch (error) {
-      if (firebaseAuth.currentUser !== user || this.stopped) {
+      if (this.generation !== generation || !this.isLivePrincipal(user)) {
         return;
       }
 
-      if (isTerminalSessionError(error)) {
-        this.invalidateSession(error, user);
-
-        return;
-      }
-
-      this.clearApplicationCache();
-
-      useAuthStore.getState().transition({
-        status: 'ERROR',
-
-        identity: summarizeFirebaseUser(user),
-
-        error: normalizeAuthError(error),
-      });
+      this.handleSessionError(error, user);
     }
+  }
+
+  private handleSessionError(error: unknown, principal: User): void {
+    if (isTerminalSessionError(error)) {
+      this.invalidateSession(error, principal);
+
+      return;
+    }
+
+    if (isBlockedAccountError(error) || getAuthErrorCode(error) === 'EMAIL_NOT_VERIFIED') {
+      this.restrictSession(error, principal);
+
+      return;
+    }
+
+    this.generation += 1;
+    this.revision += 1;
+    this.controller?.abort();
+    this.pendingResolution = undefined;
+    this.clearApplicationCache();
+
+    useAuthStore.getState().transition({
+      status: 'ERROR',
+      identity: summarizeFirebaseUser(principal),
+      error: normalizeAuthError(error),
+    });
   }
 
   invalidateSession = (_error: unknown, principal: User): void => {

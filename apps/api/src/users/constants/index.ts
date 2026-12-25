@@ -1,9 +1,10 @@
 import { UserStatus } from '@stagegate/contracts';
 
 export const STATUS_TRANSITIONS: Readonly<Record<UserStatus, readonly UserStatus[]>> = {
-  [UserStatus.ACTIVE]: [UserStatus.SUSPENDED, UserStatus.DEACTIVATED, UserStatus.DELETED],
-  [UserStatus.SUSPENDED]: [UserStatus.ACTIVE, UserStatus.DELETED],
-  [UserStatus.DEACTIVATED]: [UserStatus.ACTIVE, UserStatus.DELETED],
+  [UserStatus.ACTIVE]: [UserStatus.SUSPENDED, UserStatus.DEACTIVATED],
+  [UserStatus.SUSPENDED]: [UserStatus.ACTIVE, UserStatus.DELETION_PENDING],
+  [UserStatus.DEACTIVATED]: [UserStatus.ACTIVE, UserStatus.DELETION_PENDING],
+  [UserStatus.DELETION_PENDING]: [UserStatus.DELETED],
   [UserStatus.DELETED]: [],
 };
 

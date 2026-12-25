@@ -1,11 +1,13 @@
+import { randomUUID } from 'node:crypto';
+
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { Timestamp, Transaction } from 'firebase-admin/firestore';
 
 import {
   AccountErrorCode,
-  AccountDeletionJobStatus,
+  AccountDeletionStage,
+  AccountDeletionStatus,
   AccountDetails,
-  EmailChangeStatus,
   AccountLifecycleAction,
   AccountLifecycleStatus,
   AccountSessionRevocationStatus,
@@ -24,7 +26,7 @@ import {
   sessionRevocationFailed,
   sessionRevocationPending,
 } from '../errors';
-import { AccountLifecyclePolicy } from '../policies';
+import { AccountLifecyclePolicy, isTerminalEmailChange } from '../policies';
 import {
   AccountDeletionJob,
   AccountDocument,
@@ -174,7 +176,7 @@ export class AccountRepository {
 
       const emailChange = emailChangeSnapshot.data() as EmailChangeDocument | undefined;
 
-      if (emailChange && emailChange.status !== EmailChangeStatus.COMPLETED) {
+      if (emailChange && !isTerminalEmailChange(emailChange.status)) {
         throw new AccountError(
           HttpStatus.CONFLICT,
           AccountErrorCode.EMAIL_CHANGE_ALREADY_PENDING,
@@ -226,6 +228,14 @@ export class AccountRepository {
 
     await this.db.runTransaction(async (tx) => {
       const account = await this.resolveIdentity(tx, identity);
+
+      if (account.status === UserStatus.DELETION_PENDING || account.status === UserStatus.DELETED) {
+        throw new AccountError(
+          HttpStatus.FORBIDDEN,
+          AccountErrorCode.ACCOUNT_DELETION_NOT_ALLOWED,
+          'This account cannot be reactivated.',
+        );
+      }
 
       this.policy.assertAllowed(account, AccountLifecycleAction.REACTIVATE);
 
@@ -288,18 +298,23 @@ export class AccountRepository {
       this.policy.assertAllowed(account, AccountLifecycleAction.DELETE);
 
       const now = Timestamp.now();
+      const deletionId = randomUUID();
+      const uidKey = firebaseUidKey(identity.uid);
 
       const job: AccountDeletionJob = {
+        deletionId,
         userId: account.id,
         firebaseUid: identity.uid,
-        status: AccountDeletionJobStatus.PENDING,
+        firebaseUidKey: uidKey,
+        status: AccountDeletionStatus.PENDING,
+        stage: AccountDeletionStage.DELETE_AUTH_IDENTITY,
         attempts: 0,
-        leaseOwner: null,
-        leaseExpiresAt: null,
-        nextAttemptAt: now,
-        createdAt: now,
+        requestedAt: now,
         updatedAt: now,
+        nextAttemptAt: now,
         completedAt: null,
+        lease: null,
+        lastErrorCode: null,
       };
 
       tx.update(this.userRef(account.id), {
