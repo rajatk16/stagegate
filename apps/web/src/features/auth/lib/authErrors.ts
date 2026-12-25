@@ -2,6 +2,7 @@ import axios from 'axios';
 import { FirebaseError } from 'firebase/app';
 
 import { isApiError } from '@stagegate/apiClient';
+import { AccountErrorCode } from '@stagegate/contracts';
 
 import type { AuthFailure } from '../types';
 
@@ -42,9 +43,15 @@ const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   ACCOUNT_NOT_FOUND: 'This account is no longer available.',
   ACCOUNT_SUSPENDED: 'Your StageGate account is suspended.',
   ACCOUNT_INACTIVE: 'Your StageGate account is inactive.',
-  ACCOUNT_DELETED: 'Your StageGate account is no longer available.',
+  [AccountErrorCode.ACCOUNT_DELETED]: 'Your StageGate account is no longer available.',
+  [AccountErrorCode.ACCOUNT_DELETION_PENDING]: 'Your account is being permanently deleted.',
   EMAIL_NOT_VERIFIED: 'Verify your email address to continue.',
-  EMAIL_CHANGE_RECONCILIATION_REQUIRED: 'Recover your account email before continuing.',
+  [AccountErrorCode.EMAIL_CHANGE_RECONCILIATION_REQUIRED]:
+    'Recover your account email before continuing.',
+  [AccountErrorCode.EMAIL_RECOVERY_REQUIRED]:
+    'Your account email needs further recovery before you can continue.',
+  [AccountErrorCode.EMAIL_RECOVERY_CONFLICT]:
+    'Your account email could not be synchronized. Contact support for help.',
   EMAIL_REQUIRED: 'An email address is required.',
   IDENTITY_NOT_ACTIVATED: 'Your StageGate account requires activation.',
   IDENTITY_CONFLICT: 'Your account identity could not be resolved safely. Contact support.',
@@ -113,7 +120,8 @@ export const normalizeAuthError = (error: unknown): AuthFailure => {
   };
 };
 
-const TERMINAL_SESSION_ERRORS = new Set([
+const TERMINAL_SESSION_ERRORS = new Set<string>([
+  AccountErrorCode.ACCOUNT_DELETED,
   'ACCOUNT_FRESH_AUTHENTICATION_REQUIRED',
   'ID_TOKEN_REVOKED',
   'INVALID_ID_TOKEN',
@@ -126,18 +134,28 @@ const TERMINAL_SESSION_ERRORS = new Set([
   'auth/user-not-found',
 ]);
 
-const BLOCKED_ACCOUNT_ERRORS = new Set([
+const BLOCKED_ACCOUNT_ERRORS = new Set<string>([
+  AccountErrorCode.ACCOUNT_DELETION_PENDING,
   'ACCOUNT_SUSPENDED',
   'ACCOUNT_INACTIVE',
-  'ACCOUNT_DELETED',
   'IDENTITY_CONFLICT',
-  'EMAIL_CHANGE_RECONCILIATION_REQUIRED',
   'EMAIL_REQUIRED',
   'UNSUPPORTED_AUTH_PROVIDER',
 ]);
 
+const EMAIL_RECOVERY_ERRORS = new Set<string>([
+  AccountErrorCode.EMAIL_CHANGE_RECONCILIATION_REQUIRED,
+  AccountErrorCode.EMAIL_RECOVERY_REQUIRED,
+  AccountErrorCode.EMAIL_RECOVERY_CONFLICT,
+]);
+
+export const isEmailRecoveryErrorCode = (code: string): boolean => EMAIL_RECOVERY_ERRORS.has(code);
+
 export const isTerminalSessionError = (error: unknown): boolean =>
   TERMINAL_SESSION_ERRORS.has(getAuthErrorCode(error));
 
-export const isBlockedAccountError = (error: unknown): boolean =>
-  BLOCKED_ACCOUNT_ERRORS.has(getAuthErrorCode(error));
+export const isBlockedAccountError = (error: unknown): boolean => {
+  const code = getAuthErrorCode(error);
+
+  return BLOCKED_ACCOUNT_ERRORS.has(code) || isEmailRecoveryErrorCode(code);
+};

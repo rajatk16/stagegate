@@ -1,9 +1,9 @@
 import { useMutation } from '@tanstack/react-query';
 
-import { useAuthSession } from '@/features/auth';
+import { getAuthErrorCode, isEmailRecoveryErrorCode, useAuthSession } from '@/features/auth';
 
 import { accountEmailApi } from '../api';
-import { getAccountOperationToken } from '../utils';
+import { getAccountOperationToken, isAccountOperationCurrent } from '../utils';
 
 import type { AccountOperationSession } from '../types';
 
@@ -18,7 +18,18 @@ export const useReconcileEmailChange = () => {
 
       const token = await getAccountOperationToken(operation, session);
 
-      return accountEmailApi.reconcile(token);
+      try {
+        return await accountEmailApi.reconcile(token);
+      } catch (error) {
+        if (
+          isAccountOperationCurrent(operation, session) &&
+          isEmailRecoveryErrorCode(getAuthErrorCode(error))
+        ) {
+          session.restrictSession(error, operation.user);
+        }
+
+        throw error;
+      }
     },
   });
 };

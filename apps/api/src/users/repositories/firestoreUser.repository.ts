@@ -12,6 +12,7 @@ import { UserStatus } from '@stagegate/contracts';
 import { FirebaseService } from '../../firebase/services/firebase.service';
 import { USER_COLLECTIONS } from '../constants';
 import { User } from '../entities/user.entity';
+import { UserErrorCode } from '../enums';
 import {
   ConcurrentUserModificationError,
   EmailAlreadyInUseError,
@@ -83,6 +84,10 @@ export class FirestoreUserRepository implements UserRepository {
           const mapping = await transaction.get(this.authRef(firebaseUid));
 
           if (!mapping.exists) {
+            const deletedIdentity = await transaction.get(this.deletedIdentityRef(firebaseUid));
+
+            this.assertIdentityNotDeleted(deletedIdentity);
+
             return null;
           }
 
@@ -117,20 +122,20 @@ export class FirestoreUserRepository implements UserRepository {
     const reservationRef = this.db
       .collection('accountEmailReservations')
       .doc(identityEmailKey(normalizedEmail));
+    const deletedIdentityRef = this.deletedIdentityRef(firebaseUid);
     const userRef = this.userRef(user.id);
 
     return this.execute(() =>
       this.db.runTransaction(
         async (transaction) => {
-          const [authMapping, emailMapping, emailReservation] = await transaction.getAll(
-            authRef,
-            emailRef,
-            reservationRef,
-          );
+          const [authMapping, emailMapping, emailReservation, deletedIdentity] =
+            await transaction.getAll(authRef, emailRef, reservationRef, deletedIdentityRef);
 
-          if (!authMapping || !emailMapping || !emailReservation) {
+          if (!authMapping || !emailMapping || !emailReservation || !deletedIdentity) {
             throw new InvalidAuthIdentityError();
           }
+
+          this.assertIdentityNotDeleted(deletedIdentity);
 
           if (authMapping.exists) {
             return this.resolveExistingUser(
@@ -348,12 +353,25 @@ export class FirestoreUserRepository implements UserRepository {
     }
   }
 
+  private assertIdentityNotDeleted(snapshot: DocumentSnapshot): void {
+    if (snapshot.exists) {
+      throw new UserDomainError(
+        UserErrorCode.IDENTITY_DELETED,
+        'This identity is no longer available.',
+      );
+    }
+  }
+
   private userRef(id: UserId): DocumentReference {
     return this.db.collection(USER_COLLECTIONS.USERS).doc(id.toString());
   }
 
   private authRef(firebaseUid: string): DocumentReference {
     return this.db.collection(USER_COLLECTIONS.AUTH_USERS).doc(firebaseUidKey(firebaseUid));
+  }
+
+  private deletedIdentityRef(firebaseUid: string): DocumentReference {
+    return this.db.collection('deletedAuthIdentities').doc(firebaseUidKey(firebaseUid));
   }
 
   private emailRef(email: Email): DocumentReference {

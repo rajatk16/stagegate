@@ -1,5 +1,10 @@
 import { PageContainer, PageHeader } from '@/components/common';
-import { AccountDangerZone, ChangeEmailCard, ChangePasswordCard } from '@/features/account';
+import {
+  AccountDangerZone,
+  ChangeEmailCard,
+  ChangePasswordCard,
+  DeleteAccountCard,
+} from '@/features/account';
 
 import { AccountSecurityActions } from '../components';
 
@@ -14,6 +19,7 @@ export const AccountSecurityPage = () => (
       <ChangePasswordCard />
       <AccountSecurityActions />
       <AccountDangerZone />
+      <DeleteAccountCard />
     </div>
   </PageContainer>
 );

@@ -130,4 +130,18 @@ export const authRoutes: RouteObject[] = [
       };
     },
   },
+  {
+    id: 'account-deletion-accepted',
+    path: routeSegments.auth.deletionAccepted,
+    handle: defineRouteMetadata({
+      title: 'Account deletion',
+      breadcrumb: false,
+    }),
+    lazy: async () => {
+      const { AccountDeletionAcceptedPage } = await import('@/features/account');
+      return {
+        Component: AccountDeletionAcceptedPage,
+      };
+    },
+  },
 ];

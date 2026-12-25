@@ -13,13 +13,16 @@ import {
 import { FirebaseService } from '../../firebase';
 import { firebaseUidKey, identityEmailKey } from '../../users';
 import { ACCOUNT_COLLECTION, EMAIL_CHANGE_COLLECTIONS, EMAIL_CHANGE_CONFIG } from '../constants';
+import { EmailRecoveryDecision } from '../enums';
 import { AccountError, accountNotFound } from '../errors';
 import {
   assertEmailChangeAllowed,
   assertEmailChanged,
   assertNoPendingEmailChange,
+  isTerminalEmailChange,
   resolveEmailChangeStatus,
 } from '../policies';
+import { resolveEmailRecovery } from '../policies/emailRecovery.policy';
 import {
   AccountDocument,
   AccountIdentity,
@@ -131,7 +134,7 @@ export class AccountEmailRepository {
         throw this.invalidState();
       }
 
-      if (change.status === EmailChangeStatus.COMPLETED) {
+      if (isTerminalEmailChange(change.status)) {
         return null;
       }
 
@@ -186,7 +189,7 @@ export class AccountEmailRepository {
 
       if (
         existing &&
-        existing.status !== EmailChangeStatus.COMPLETED &&
+        !isTerminalEmailChange(existing.status) &&
         existing.requestedEmail === requestedEmail
       ) {
         const reservation = reservationSnapshot?.data() as EmailReservationDocument | undefined;
@@ -285,7 +288,7 @@ export class AccountEmailRepository {
         change.firebaseUid !== identity.uid ||
         change.previousEmail !== user.email ||
         change.requestedEmail !== identity.email ||
-        change.status === EmailChangeStatus.COMPLETED
+        isTerminalEmailChange(change.status)
       ) {
         throw this.identityMismatch();
       }
@@ -365,4 +368,124 @@ export class AccountEmailRepository {
       };
     });
   };
+
+  reconcileRecoveredEmail = async (
+    identity: AccountIdentity,
+  ): Promise<ReconcileEmailChangeResponse> => {
+    const auditRef = this.auditRef();
+
+    return this.db.runTransaction(async (tx) => {
+      const user = await this.resolveUser(tx, identity);
+
+      assertEmailChangeAllowed(user.status);
+
+      const requestRef = this.requestRef(user.id);
+
+      const snapshot = await tx.get(requestRef);
+
+      const change = snapshot.data() as EmailChangeDocument | undefined;
+
+      const decision = resolveEmailRecovery({
+        userId: user.id,
+        firebaseUid: identity.uid,
+        userStatus: user.status,
+        persistedEmail: user.email,
+        verifiedEmail: identity.email,
+        change: change ?? null,
+      });
+
+      if (decision === EmailRecoveryDecision.ALREADY_SYNCHRONIZED) {
+        return {
+          email: user.email,
+          changed: false,
+          requiresSignIn: identity.authenticatedAt < (user.sessionValidAfter ?? 0),
+        };
+      }
+
+      if (!change || decision !== EmailRecoveryDecision.REVERSE_RECONCILIATION) {
+        throw new AccountError(
+          HttpStatus.CONFLICT,
+          AccountErrorCode.EMAIL_RECOVERY_REQUIRED,
+          'Your account requires assisted email recovery.',
+        );
+      }
+
+      const currentEmailRef = this.emailRef(user.email);
+      const restoredEmailRef = this.emailRef(identity.email);
+      const restoredReservationRef = this.reservationRef(identity.email);
+
+      const [currentMapping, restoredMapping, restoredReservation] = await tx.getAll(
+        currentEmailRef,
+        restoredEmailRef,
+        restoredReservationRef,
+      );
+
+      if (currentMapping?.data()?.['userId'] !== user.id) {
+        throw this.invalidState();
+      }
+
+      if (restoredMapping?.exists || restoredReservation?.exists) {
+        throw new AccountError(
+          HttpStatus.CONFLICT,
+          AccountErrorCode.EMAIL_RECOVERY_CONFLICT,
+          'The previous email cannot be restored automatically.',
+        );
+      }
+
+      const now = Timestamp.now();
+
+      tx.create(restoredEmailRef, {
+        ...currentMapping.data(),
+        userId: user.id,
+        email: identity.email,
+        updatedAt: now,
+      });
+
+      tx.delete(currentEmailRef);
+
+      tx.update(this.userRef(user.id), {
+        email: identity.email,
+        version: user.version + 1,
+        updatedAt: now,
+        sessionValidAfter: Math.max(
+          user.sessionValidAfter ?? 0,
+          Math.floor(now.toMillis() / 1000) + 1,
+        ),
+      });
+
+      tx.update(requestRef, {
+        status: EmailChangeStatus.RECOVERED,
+        completedAt: now,
+      });
+
+      tx.create(auditRef, {
+        userId: user.id,
+        requestId: change.requestId,
+        action: 'ACCOUNT_EMAIL_RECOVERED',
+        createdAt: now,
+      });
+
+      return {
+        email: identity.email,
+        changed: true,
+        requiresSignIn: true,
+      };
+    });
+  };
+
+  classifyRecovery = async (identity: AccountIdentity): Promise<EmailRecoveryDecision> =>
+    this.db.runTransaction(async (tx) => {
+      const user = await this.resolveUser(tx, identity);
+
+      const snapshot = await tx.get(this.requestRef(user.id));
+
+      return resolveEmailRecovery({
+        userId: user.id,
+        firebaseUid: identity.uid,
+        userStatus: user.status,
+        persistedEmail: user.email,
+        verifiedEmail: identity.email,
+        change: (snapshot.data() as EmailChangeDocument | undefined) ?? null,
+      });
+    });
 }

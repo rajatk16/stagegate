@@ -18,6 +18,12 @@ import { AvatarStorageService } from './avatarStorage.service';
 
 import type { BufferedUploadFile } from '../types';
 
+const avatarMetadataRejectionStatuses: readonly number[] = [
+  HttpStatus.FORBIDDEN,
+  HttpStatus.NOT_FOUND,
+  HttpStatus.CONFLICT,
+];
+
 @Injectable()
 export class UserSettingsService {
   constructor(
@@ -72,11 +78,10 @@ export class UserSettingsService {
 
       return profile;
     } catch (error) {
-      // A known version conflict means the transaction
-      // did not attach this newly uploaded object.
+      // These repository errors are raised before any metadata is written.
       if (
         error instanceof UserSettingsError &&
-        error.getStatus().toString() === HttpStatus.CONFLICT.toString()
+        avatarMetadataRejectionStatuses.includes(error.getStatus())
       ) {
         await this.storageService.removeBestEffort(userId, objectPath);
       }

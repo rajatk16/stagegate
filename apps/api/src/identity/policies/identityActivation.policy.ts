@@ -9,6 +9,7 @@ export const assertAccountCanActivate = (status: UserStatus): void => {
       return;
     case UserStatus.SUSPENDED:
       throw new IdentityError(IdentityErrorCode.ACCOUNT_SUSPENDED);
+    case UserStatus.DELETION_PENDING:
     case UserStatus.DELETED:
       throw new IdentityError(IdentityErrorCode.ACCOUNT_DELETED);
     case UserStatus.DEACTIVATED:
