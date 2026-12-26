@@ -30,7 +30,10 @@ export const useReactivateAccount = () => {
       }
 
       await queryClient.cancelQueries({
-        queryKey: accountQueryKeys.status(variables.operation.user.uid),
+        queryKey: accountQueryKeys.status(
+          variables.operation.principal.uid,
+          variables.operation.generation,
+        ),
       });
 
       if (!isAccountOperationCurrent(variables.operation, session)) {
@@ -38,7 +41,10 @@ export const useReactivateAccount = () => {
       }
 
       queryClient.removeQueries({
-        queryKey: accountQueryKeys.status(variables.operation.user.uid),
+        queryKey: accountQueryKeys.status(
+          variables.operation.principal.uid,
+          variables.operation.generation,
+        ),
       });
 
       await session.refreshSession();

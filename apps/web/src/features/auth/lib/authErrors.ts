@@ -44,24 +44,36 @@ const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   ACCOUNT_SUSPENDED: 'Your StageGate account is suspended.',
   ACCOUNT_INACTIVE: 'Your StageGate account is inactive.',
   [AccountErrorCode.ACCOUNT_DELETED]: 'Your StageGate account is no longer available.',
-  [AccountErrorCode.ACCOUNT_DELETION_PENDING]: 'Your account is being permanently deleted.',
+  [AccountErrorCode.ACCOUNT_DELETION_PENDING]:
+    'Your permanent account deletion request is being processed.',
   EMAIL_NOT_VERIFIED: 'Verify your email address to continue.',
   [AccountErrorCode.EMAIL_CHANGE_RECONCILIATION_REQUIRED]:
-    'Recover your account email before continuing.',
-  [AccountErrorCode.EMAIL_RECOVERY_REQUIRED]:
-    'Your account email needs further recovery before you can continue.',
+    'Your email address has changed. Complete account synchronization.',
+  [AccountErrorCode.EMAIL_RECOVERY_REQUIRED]: 'Your account requires email recovery.',
   [AccountErrorCode.EMAIL_RECOVERY_CONFLICT]:
-    'Your account email could not be synchronized. Contact support for help.',
+    'Your email address could not be recovered automatically. Contact support.',
   EMAIL_REQUIRED: 'An email address is required.',
   IDENTITY_NOT_ACTIVATED: 'Your StageGate account requires activation.',
   IDENTITY_CONFLICT: 'Your account identity could not be resolved safely. Contact support.',
   UNSUPPORTED_AUTH_PROVIDER: 'This sign-in method is not supported.',
-  RECENT_AUTHENTICATION_REQUIRED: 'Confirm your identity to continue.',
+  RECENT_AUTHENTICATION_REQUIRED: 'Confirm your identity again to continue.',
   AUTHENTICATION_UNAVAILABLE: 'Authentication is temporarily unavailable.',
   IDENTITY_ACTIVATION_UNAVAILABLE: 'Account activation is temporarily unavailable.',
   SESSION_RESOLUTION_UNAVAILABLE: 'Unable to load your account. Try again shortly.',
   SESSION_REVOCATION_UNAVAILABLE: 'Unable to revoke sessions. Try again shortly.',
   AUTH_SESSION_CHANGED: 'Your authentication session changed. Please try again.',
+  ACCOUNT_DEACTIVATED: 'Your account is deactivated. You can request reactivation.',
+  EMAIL_CHANGE_IDENTITY_MISMATCH: 'Your email change could not be matched safely to your account.',
+  EMAIL_CHANGE_STATE_INVALID: 'This email change could not be completed safely.',
+  EMAIL_CHANGE_LIFECYCLE_CONFLICT: 'Your current account status prevents this email change.',
+  EMAIL_CHANGE_ALREADY_PENDING: 'An email change is already pending.',
+  EMAIL_CHANGE_RESERVATION_CONFLICT: 'This email address is not currently available.',
+  EMAIL_RESERVATION_RELEASE_UNSAFE: 'Your previous email change requires further resolution.',
+  EMAIL_CHANGE_SEND_FAILED:
+    'Your verification email could not be sent. Check the pending request before trying again.',
+  ACCOUNT_OPERATION_IN_PROGRESS: 'Another account operation is already in progress.',
+  ACCOUNT_REACTIVATION_UNAVAILABLE: 'Your account is not currently eligible for reactivation.',
+  ACCOUNT_DELETION_UNAVAILABLE: 'Your account is not currently eligible for deletion.',
 };
 
 export class AuthClientError extends Error {
@@ -121,12 +133,11 @@ export const normalizeAuthError = (error: unknown): AuthFailure => {
 };
 
 const TERMINAL_SESSION_ERRORS = new Set<string>([
-  AccountErrorCode.ACCOUNT_DELETED,
-  'ACCOUNT_FRESH_AUTHENTICATION_REQUIRED',
   'ID_TOKEN_REVOKED',
   'INVALID_ID_TOKEN',
   'ACCOUNT_DISABLED',
   'ACCOUNT_NOT_FOUND',
+  'ACCOUNT_DELETED',
   'INVALID_IDENTITY',
   'auth/user-disabled',
   'auth/user-token-expired',
@@ -135,12 +146,17 @@ const TERMINAL_SESSION_ERRORS = new Set<string>([
 ]);
 
 const BLOCKED_ACCOUNT_ERRORS = new Set<string>([
-  AccountErrorCode.ACCOUNT_DELETION_PENDING,
   'ACCOUNT_SUSPENDED',
   'ACCOUNT_INACTIVE',
+  'ACCOUNT_DEACTIVATED',
+  'ACCOUNT_DELETION_PENDING',
   'IDENTITY_CONFLICT',
   'EMAIL_REQUIRED',
   'UNSUPPORTED_AUTH_PROVIDER',
+  'EMAIL_CHANGE_RECONCILIATION_REQUIRED',
+  'EMAIL_CHANGE_IDENTITY_MISMATCH',
+  'EMAIL_RECOVERY_REQUIRED',
+  'EMAIL_RECOVERY_CONFLICT',
 ]);
 
 const EMAIL_RECOVERY_ERRORS = new Set<string>([

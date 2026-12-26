@@ -38,7 +38,11 @@ export const authApi = {
 
     return await apiClient.post('/auth/activate', undefined, identityActivationResponse, options);
   },
-  async revokeSessions(): Promise<RevokeSessionsResponse> {
-    return apiClient.post('/auth/sessions/revoke', undefined, revokeSessionsResponseSchema);
+  async revokeSessions(token: string): Promise<RevokeSessionsResponse> {
+    return apiClient.post('/auth/sessions/revoke', undefined, revokeSessionsResponseSchema, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
   },
 };

@@ -2,22 +2,22 @@ import { updatePassword, verifyBeforeUpdateEmail } from 'firebase/auth';
 
 import { isValidPassword } from '@stagegate/contracts';
 
-import { paths } from '@/app/router/paths';
 import { firebaseAuth, firebaseRuntimeConfig } from '@/lib';
 
 import { assertAccountOperationCurrent } from '../utils';
 
-import type { AccountOperationSession, SessionGenerationReader } from '../types';
+import type { AccountOperationSession } from '../types';
+import type { AuthSessionService } from '@/features/auth';
 
 export const sendEmailChangeVerification = async (
   operation: AccountOperationSession,
-  session: SessionGenerationReader,
+  session: AuthSessionService,
   email: string,
 ): Promise<void> => {
   assertAccountOperationCurrent(operation, session);
 
-  await verifyBeforeUpdateEmail(operation.user, email, {
-    url: new URL(paths.auth.emailChangeRecovery, firebaseRuntimeConfig.appOrigin).toString(),
+  await verifyBeforeUpdateEmail(operation.principal, email, {
+    url: `${firebaseRuntimeConfig.appOrigin}/auth/recover-email`,
     handleCodeInApp: false,
   });
 
@@ -26,7 +26,7 @@ export const sendEmailChangeVerification = async (
 
 export const changeAccountPassword = async (
   operation: AccountOperationSession,
-  session: SessionGenerationReader,
+  session: AuthSessionService,
   password: string,
 ): Promise<void> => {
   assertAccountOperationCurrent(operation, session);
@@ -35,7 +35,7 @@ export const changeAccountPassword = async (
     throw new Error('Password does not meet the password policy.');
   }
 
-  const hasPasswordProvider = operation.user.providerData.some(
+  const hasPasswordProvider = operation.principal.providerData.some(
     (provider) => provider.providerId === 'password',
   );
 
@@ -43,7 +43,7 @@ export const changeAccountPassword = async (
     throw new Error('Set up password sign-in before changing your password');
   }
 
-  await updatePassword(operation.user, password);
+  await updatePassword(operation.principal, password);
 };
 
 export const hasPasswordProvider = (): boolean =>

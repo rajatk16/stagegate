@@ -1,6 +1,4 @@
-const AUTH_ROOT = '/auth';
-const APP_ROOT = '/app';
-const SPEAKER_ROOT = '/speaker';
+import { ACCOUNT_RECOVERY_ROUTES, ACCOUNT_ROUTES } from '@/features/account';
 
 export const routeSegments = {
   auth: {
@@ -27,34 +25,37 @@ export const routeSegments = {
 
 export const paths = {
   home: '/',
-  auth: {
-    root: AUTH_ROOT,
-    login: `${AUTH_ROOT}/${routeSegments.auth.login}`,
-    register: `${AUTH_ROOT}/${routeSegments.auth.register}`,
-    verifyEmail: `${AUTH_ROOT}/${routeSegments.auth.verifyEmail}`,
-    forgotPassword: `${AUTH_ROOT}/${routeSegments.auth.forgotPassword}`,
-    resetPassword: `${AUTH_ROOT}/${routeSegments.auth.resetPassword}`,
-    emailAction: `${AUTH_ROOT}/${routeSegments.auth.emailAction}`,
-    status: `${AUTH_ROOT}/${routeSegments.auth.status}`,
-    recover: `${AUTH_ROOT}/${routeSegments.auth.recover}`,
-    emailChangeRecovery: `${AUTH_ROOT}/${routeSegments.auth.emailChangeRecovery}`,
-    deletionAccepted: `${AUTH_ROOT}/${routeSegments.auth.deletionAccepted}`,
-  },
   app: {
-    root: APP_ROOT,
-    security: `${APP_ROOT}/${routeSegments.app.security}`,
-    profile: `${APP_ROOT}/${routeSegments.app.profile}`,
-    preferences: `${APP_ROOT}/${routeSegments.app.preferences}`,
-    organization: (organizationSlug: string) =>
-      `${APP_ROOT}/${encodeURIComponent(organizationSlug)}`,
-    events: (organizationSlug: string) =>
-      `${APP_ROOT}/${encodeURIComponent(organizationSlug)}/events`,
+    root: '/app',
+    account: {
+      root: ACCOUNT_ROUTES.ROOT,
+      profile: ACCOUNT_ROUTES.PROFILE,
+      preferences: ACCOUNT_ROUTES.PREFERENCES,
+      security: ACCOUNT_ROUTES.SECURITY,
+      manage: ACCOUNT_ROUTES.MANAGE,
+    },
+    organization: (organizationSlug: string) => `/app/${encodeURIComponent(organizationSlug)}`,
+    events: (organizationSlug: string) => `/app/${encodeURIComponent(organizationSlug)}/events`,
     event: (organizationSlug: string, eventSlug: string) =>
-      `${APP_ROOT}/${encodeURIComponent(organizationSlug)}/events/${encodeURIComponent(eventSlug)}`,
+      `/app/${encodeURIComponent(organizationSlug)}/events/${encodeURIComponent(eventSlug)}`,
+  },
+  auth: {
+    root: '/auth',
+    login: `/auth/login`,
+    register: `/auth/register`,
+    verifyEmail: `/auth/verify-email`,
+    forgotPassword: `/auth/forgot-password`,
+    resetPassword: `/auth/reset-password`,
+    emailAction: `/auth/action`,
+    status: `/auth/status`,
+    recoverAccount: ACCOUNT_RECOVERY_ROUTES.RECOVERY_ACCOUNT,
+    recoverEmail: ACCOUNT_RECOVERY_ROUTES.RECOVER_EMAIL,
+    deletionStatus: ACCOUNT_RECOVERY_ROUTES.DELETION_STATUS,
+    deletionAccepted: ACCOUNT_RECOVERY_ROUTES.DELETION_ACCEPTED,
   },
   speaker: {
-    root: SPEAKER_ROOT,
-    proposals: `${SPEAKER_ROOT}/${routeSegments.speaker.proposals}`,
+    root: '/speaker',
+    proposals: `/speaker/proposals`,
   },
   unauthorized: '/unauthorized',
 };

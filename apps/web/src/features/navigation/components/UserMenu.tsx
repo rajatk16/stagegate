@@ -1,5 +1,6 @@
-import { ChevronsUpDown, Settings, ShieldCheck, UserRound } from 'lucide-react';
+import { ChevronsUpDown, Home, LogOut, Settings, ShieldCheck, UserRound } from 'lucide-react';
 import { Link } from 'react-router';
+import { toast } from 'sonner';
 
 import {
   Button,
@@ -10,16 +11,29 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui';
-import { UserAvatar } from '@/features/userSettings';
+import { ACCOUNT_ROUTES } from '@/features/account';
+import { useAuthAction, useAuthSession } from '@/features/auth';
+import { UserAvatar } from '@/features/profile/components';
 
 import { useNavigationUser } from '../hooks';
 
 export const UserMenu = () => {
   const user = useNavigationUser();
+  const session = useAuthSession();
+
+  const action = useAuthAction();
 
   if (!user) {
     return null;
   }
+
+  const logout = async () => {
+    const success = await action.run(() => session.logout());
+
+    if (!success) {
+      toast.error('Unable to sign out. Please try again.');
+    }
+  };
 
   return (
     <DropdownMenu>
@@ -56,26 +70,47 @@ export const UserMenu = () => {
 
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link to="/app/settings/profile">
+          <Link to={ACCOUNT_ROUTES.PROFILE}>
             <UserRound className="mr-2 size-4" />
-            Profile
+            My Profile
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-          <Link to="/app/settings/preferences">
+          <Link to={ACCOUNT_ROUTES.PREFERENCES}>
             <Settings className="mr-2 size-4" />
             Preferences
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-          <Link to="/app/security">
+          <Link to={ACCOUNT_ROUTES.SECURITY}>
             <ShieldCheck className="mr-2 size-4" />
             Account security
           </Link>
         </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to={ACCOUNT_ROUTES.MANAGE}>
+            <Settings className="mr-2 size-4" />
+            Account management
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link to="/">StageGate home</Link>
+          <Link to="/">
+            <Home className="mr-2 size-4" />
+            StageGate home
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          disabled={action.pending}
+          className="text-destructive"
+          onSelect={(event) => {
+            event.preventDefault();
+
+            void logout();
+          }}
+        >
+          <LogOut className="mr-2 size-4" />
+          {action.pending ? 'Signing out...' : 'Sign out'}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -1,17 +1,20 @@
-import { paths } from '@/app/router/paths';
+import { ACCOUNT_RECOVERY_ROUTES, ACCOUNT_ROUTES } from '@/features/account';
 
 export const AUTH_ROUTES = {
-  LOGIN: paths.auth.login,
-  REGISTER: paths.auth.register,
-  VERIFY_EMAIL: paths.auth.verifyEmail,
-  FORGOT_PASSWORD: paths.auth.forgotPassword,
-  RESET_PASSWORD: paths.auth.resetPassword,
-  EMAIL_ACTION: paths.auth.emailAction,
-  STATUS: paths.auth.status,
-  APP: paths.app.root,
-  SPEAKER: paths.speaker.root,
-  SECURITY: paths.app.security,
-  RECOVER_ACCOUNT: paths.auth.recover,
+  LOGIN: '/auth/login',
+  REGISTER: '/auth/register',
+  VERIFY_EMAIL: '/auth/verify-email',
+  FORGOT_PASSWORD: '/auth/forgot-password',
+  RESET_PASSWORD: '/auth/reset-password',
+  EMAIL_ACTION: '/auth/action',
+  STATUS: '/auth/status',
+  APP: '/app',
+  SPEAKER: '/speaker',
+  SECURITY: ACCOUNT_ROUTES.SECURITY,
+  RECOVER_ACCOUNT: ACCOUNT_RECOVERY_ROUTES.RECOVERY_ACCOUNT,
+  RECOVER_EMAIL: ACCOUNT_RECOVERY_ROUTES.RECOVER_EMAIL,
+  DELETION_STATUS: ACCOUNT_RECOVERY_ROUTES.DELETION_STATUS,
+  DELETION_ACCEPTED: ACCOUNT_RECOVERY_ROUTES.DELETION_ACCEPTED,
 };
 
 const ALLOWED_RETURN_ROOTS = [AUTH_ROUTES.APP, AUTH_ROUTES.SPEAKER];
@@ -33,10 +36,6 @@ export const getSafeReturnPath = (value: unknown): string => {
       return AUTH_ROUTES.APP;
     }
 
-    if (url.pathname === paths.auth.emailChangeRecovery) {
-      return paths.auth.emailChangeRecovery;
-    }
-
     const allowed = ALLOWED_RETURN_ROOTS.some(
       (root) => url.pathname === root || url.pathname.startsWith(`${root}/`),
     );
@@ -49,4 +48,12 @@ export const getSafeReturnPath = (value: unknown): string => {
   } catch {
     return AUTH_ROUTES.APP;
   }
+};
+
+export const getReturnPath = (state: unknown) => {
+  if (typeof state === 'object' && state !== null && 'from' in state) {
+    return state.from;
+  }
+
+  return undefined;
 };
