@@ -1,6 +1,7 @@
 import type { User } from 'firebase/auth';
 
 export interface AccountOperationSession {
-  readonly user: User;
+  readonly principal: User;
+  readonly uid: string;
   readonly generation: number;
 }

@@ -3,11 +3,12 @@ import { ACCOUNT_DELETION_CONFIRMATION } from '@stagegate/contracts';
 import { accountDeletionApi } from '../api';
 import { assertAccountOperationCurrent, getAccountOperationToken } from '../utils';
 
-import type { AccountOperationSession, SessionGenerationReader } from '../types';
+import type { AccountOperationSession } from '../types';
+import type { AuthSessionService } from '@/features/auth';
 
 export const requestAccountDeletion = async (
   operation: AccountOperationSession,
-  session: SessionGenerationReader,
+  session: AuthSessionService,
 ) => {
   assertAccountOperationCurrent(operation, session);
 

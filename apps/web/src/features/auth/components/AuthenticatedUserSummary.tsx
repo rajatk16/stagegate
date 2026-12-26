@@ -1,4 +1,4 @@
-import { UserAvatar } from '@/features/userSettings';
+import { UserAvatar } from '@/features/profile';
 
 import { useAuth } from '../hooks';
 

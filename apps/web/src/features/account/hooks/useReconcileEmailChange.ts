@@ -14,7 +14,7 @@ export const useReconcileEmailChange = () => {
     mutationKey: ['account-email', 'reconcile'],
     retry: false,
     mutationFn: async (operation: AccountOperationSession) => {
-      await operation.user.reload();
+      await operation.principal.reload();
 
       const token = await getAccountOperationToken(operation, session);
 
@@ -25,7 +25,7 @@ export const useReconcileEmailChange = () => {
           isAccountOperationCurrent(operation, session) &&
           isEmailRecoveryErrorCode(getAuthErrorCode(error))
         ) {
-          session.restrictSession(error, operation.user);
+          session.restrictSession(error, operation.principal);
         }
 
         throw error;

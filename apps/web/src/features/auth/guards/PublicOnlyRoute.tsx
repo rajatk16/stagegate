@@ -1,24 +1,16 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
 
+import { resolveAccountLifecycleRoute } from '@/features/account';
+
 import { AuthLoading } from '../components';
 import { useAuth } from '../hooks';
-import { AUTH_ROUTES, getSafeReturnPath } from '../lib';
-
-const getReturnPath = (state: unknown): unknown => {
-  if (typeof state !== 'object' || state === null || !('from' in state)) {
-    return undefined;
-  }
-
-  return state.from;
-};
+import { AUTH_ROUTES, getReturnPath, getSafeReturnPath } from '../lib';
 
 export const PublicOnlyRoute = () => {
   const { state, isLoading } = useAuth();
 
   const location = useLocation();
-
-  const locationState: unknown = location.state;
-  const from = getSafeReturnPath(getReturnPath(locationState));
+  const from = getSafeReturnPath(getReturnPath(location.state));
 
   if (isLoading) {
     return <AuthLoading />;
@@ -32,6 +24,9 @@ export const PublicOnlyRoute = () => {
     case 'EMAIL_UNVERIFIED':
       return <Navigate to={AUTH_ROUTES.VERIFY_EMAIL} state={{ from }} replace />;
     case 'BLOCKED':
+      return (
+        <Navigate to={resolveAccountLifecycleRoute(state.error.code)} state={{ from }} replace />
+      );
     case 'ERROR':
       return <Navigate to={AUTH_ROUTES.STATUS} state={{ from }} replace />;
     case 'ACTIVATING':

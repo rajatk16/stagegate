@@ -7,7 +7,7 @@ import { firebaseAuth } from '@/lib/firebase';
 
 import { AuthSessionContext } from '../context';
 
-export function AuthProvider({ children }: PropsWithChildren) {
+export const AuthProvider = ({ children }: PropsWithChildren) => {
   const queryClient = useQueryClient();
 
   const [session] = useState(() => new AuthSessionService(queryClient));
@@ -18,7 +18,24 @@ export function AuthProvider({ children }: PropsWithChildren) {
     const unregisterAuthTokenResolver = registerAuthTokenResolver(async () => {
       await firebaseAuth.authStateReady();
 
-      return firebaseAuth.currentUser?.getIdToken() ?? null;
+      const principal = firebaseAuth.currentUser;
+      const generation = session.getGeneration();
+
+      if (!principal || !session.canAuthenticateRequests()) {
+        return null;
+      }
+
+      const token = await principal.getIdToken();
+
+      if (
+        firebaseAuth.currentUser !== principal ||
+        session.getGeneration() !== generation ||
+        !session.canAuthenticateRequests()
+      ) {
+        return null;
+      }
+
+      return token;
     });
 
     let stopSession: () => void;
@@ -27,7 +44,6 @@ export function AuthProvider({ children }: PropsWithChildren) {
       stopSession = session.start();
     } catch (error) {
       unregisterAuthTokenResolver();
-
       throw error;
     }
 
@@ -47,4 +63,4 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }
 
   return <AuthSessionContext.Provider value={session}>{children}</AuthSessionContext.Provider>;
-}
+};

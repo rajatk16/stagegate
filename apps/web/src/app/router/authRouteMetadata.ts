@@ -10,6 +10,10 @@ const AUTH_ROUTE_TITLES: Record<string, string> = {
   'verify-email': 'Verify email',
   action: 'Account verification',
   status: 'Account status',
+  'recover-account': 'Reactivate account',
+  'recover-email': 'Recover account email',
+  'deletion-status': 'Account deletion status',
+  'account-deleted': 'Account deletion',
 };
 
 const isRouteHandleObject = (value: unknown): value is Record<string, unknown> =>

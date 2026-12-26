@@ -211,11 +211,24 @@ export class AuthSessionService {
     const state = useAuthStore.getState().state;
 
     if (!changed && state.status === 'AUTHENTICATED') {
-      // Routine token refresh does not require
-      // a new identity activation or route transition.
+      const previousEmail = state.identity.email?.trim().toLowerCase();
+
+      const currentEmail = user.email?.trim().toLowerCase();
+
+      if (previousEmail !== currentEmail) {
+        this.generation += 1;
+        this.revision += 1;
+        this.controller?.abort();
+        this.pendingResolution = undefined;
+        this.clearApplicationCache();
+
+        await this.resolve(user, false);
+
+        return;
+      }
+
       useAuthStore.getState().transition({
         ...state,
-
         identity: summarizeFirebaseUser(user),
       });
 
@@ -231,12 +244,12 @@ export class AuthSessionService {
     await this.resolve(user);
   }
 
-  private resolve(user: User): Promise<void> {
+  private resolve(user: User, allowActivation = true): Promise<void> {
     if (this.pendingResolution?.principal === user) {
       return this.pendingResolution.promise;
     }
 
-    const promise = this.resolveApplicationUser(user).finally(() => {
+    const promise = this.resolveApplicationUser(user, allowActivation).finally(() => {
       if (this.pendingResolution?.promise === promise) {
         this.pendingResolution = undefined;
       }
@@ -250,7 +263,7 @@ export class AuthSessionService {
     return promise;
   }
 
-  private async resolveApplicationUser(principal: User): Promise<void> {
+  private async resolveApplicationUser(principal: User, allowActivation: boolean): Promise<void> {
     const generation = this.generation;
 
     const revision = ++this.revision;
@@ -280,6 +293,10 @@ export class AuthSessionService {
 
         if (getAuthErrorCode(error) !== 'IDENTITY_NOT_ACTIVATED') {
           throw error;
+        }
+
+        if (!allowActivation) {
+          throw new AuthClientError('IDENTITY_CONFLICT');
         }
 
         useAuthStore.getState().transition({
@@ -324,41 +341,63 @@ export class AuthSessionService {
     }
   }
 
-  async refreshSession(): Promise<void> {
+  async refreshSession(
+    options: {
+      allowActivation?: boolean;
+    } = {},
+  ): Promise<void> {
     const user = firebaseAuth.currentUser;
 
-    if (!user || !this.isLivePrincipal(user)) {
+    if (!user || this.logoutTask) {
       return;
     }
 
     const generation = this.generation;
 
+    const initialState = useAuthStore.getState().state;
+
+    const allowActivation =
+      options.allowActivation ??
+      (initialState.status !== 'AUTHENTICATED' && initialState.status !== 'BLOCKED');
+
     try {
       const refreshedUser = await firebaseAuthService.reloadCurrentUser();
 
-      if (this.generation !== generation || !this.isLivePrincipal(user)) {
+      if (this.stopped || firebaseAuth.currentUser !== user || this.generation !== generation) {
         return;
       }
 
       if (this.principal !== refreshedUser) {
         await this.handleIdentityChange(refreshedUser);
-
         return;
       }
 
       if (!refreshedUser.emailVerified) {
         await this.handleIdentityChange(refreshedUser);
-
         return;
       }
 
-      await this.resolve(refreshedUser);
+      await this.resolve(refreshedUser, allowActivation);
     } catch (error) {
-      if (this.generation !== generation || !this.isLivePrincipal(user)) {
+      if (firebaseAuth.currentUser !== user || this.stopped || this.generation !== generation) {
         return;
       }
 
-      this.handleSessionError(error, user);
+      if (isTerminalSessionError(error)) {
+        this.invalidateSession(error, user);
+        return;
+      }
+
+      this.revision += 1;
+      this.controller?.abort();
+      this.pendingResolution = undefined;
+      this.clearApplicationCache();
+
+      useAuthStore.getState().transition({
+        status: isBlockedAccountError(error) ? 'BLOCKED' : 'ERROR',
+        identity: summarizeFirebaseUser(user),
+        error: normalizeAuthError(error),
+      });
     }
   }
 
@@ -485,14 +524,25 @@ export class AuthSessionService {
     const state = useAuthStore.getState().state;
 
     const principal = firebaseAuth.currentUser;
+    const generation = this.generation;
 
-    if (state.status !== 'AUTHENTICATED' || !principal) {
+    if (state.status !== 'AUTHENTICATED' || !principal || !this.canAuthenticateRequests()) {
       throw new AuthClientError('AUTH_SESSION_CHANGED');
     }
 
-    await authApi.revokeSessions();
+    const token = await principal.getIdToken(true);
 
-    if (firebaseAuth.currentUser === principal) {
+    if (
+      firebaseAuth.currentUser !== principal ||
+      this.generation !== generation ||
+      !this.canAuthenticateRequests()
+    ) {
+      throw new AuthClientError('AUTH_SESSION_CHANGED');
+    }
+
+    await authApi.revokeSessions(token);
+
+    if (firebaseAuth.currentUser === principal && this.generation === generation) {
       await this.logout();
     }
   }

@@ -4,7 +4,7 @@ import { ApiProvider } from '@/api/apiProvider';
 import { AppErrorBoundary } from '@/components/errors';
 import { Toaster } from '@/components/ui';
 import { AuthSessionLifecycle } from '@/features/auth';
-import { UserPreferencesSynchronizer } from '@/features/userSettings';
+import { UserPreferencesSynchronizer } from '@/features/profile';
 
 import { router } from '../router';
 

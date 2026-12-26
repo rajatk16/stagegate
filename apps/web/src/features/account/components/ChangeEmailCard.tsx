@@ -1,7 +1,9 @@
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useRef, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useQueryClient } from '@tanstack/react-query';
+import { useState, type SubmitEvent } from 'react';
 import { toast } from 'sonner';
+import z from 'zod';
+
+import { EmailChangeStatus } from '@stagegate/contracts';
 
 import {
   Button,
@@ -12,107 +14,107 @@ import {
   CardTitle,
   Input,
   Label,
-  Skeleton,
 } from '@/components/ui';
 import {
-  normalizeAuthError,
+  AuthClientError,
+  AuthErrorAlert,
   RecentAuthenticationDialog,
   useAuth,
   useAuthSession,
 } from '@/features/auth';
 
-import { useAccountEmailStatus, useRequestEmailChange } from '../hooks';
-import { changeEmailSchema } from '../schemas';
+import { accountEmailApi } from '../api';
+import { accountQueryKeys } from '../constants';
+import { useAccountEmailStatus, useSensitiveAccountAction } from '../hooks';
+import { sendEmailChangeVerification } from '../lib';
 import {
   assertAccountOperationCurrent,
-  captureAccountOperationSession,
+  getAccountOperationToken,
   isAccountOperationCurrent,
 } from '../utils';
 
-import { PendingEmailChangeCard } from './PendingEmailChangeCard';
-
-import type { ChangeEmailFormValues } from '../schemas';
-import type { AccountOperationSession } from '../types';
-
-interface PendingOperation {
-  email: string;
-  operation: AccountOperationSession;
-}
+const emailSchema = z.email('Enter a valid email address.').trim().max(254);
 
 export const ChangeEmailCard = () => {
   const { user } = useAuth();
   const session = useAuthSession();
+  const queryClient = useQueryClient();
+  const query = useAccountEmailStatus();
+  const action = useSensitiveAccountAction();
 
-  const status = useAccountEmailStatus();
-  const request = useRequestEmailChange();
+  const [email, setEmail] = useState('');
+  const [validationError, setValidationError] = useState<string | null>(null);
 
-  const [reauthOpen, setReauthOpen] = useState(false);
+  const change = query.data?.change;
 
-  const operationRef = useRef<PendingOperation | null>(null);
+  const isPending = change?.status === EmailChangeStatus.PENDING_VERIFICATION;
+  const isExpired = change?.status === EmailChangeStatus.EXPIRED;
 
-  const submittingRef = useRef(false);
+  if (!user) {
+    return null;
+  }
 
-  const form = useForm<ChangeEmailFormValues>({
-    resolver: zodResolver(changeEmailSchema),
-    defaultValues: {
-      email: '',
-    },
-  });
+  const requestChange = (requestedEmail: string) => {
+    const parsed = emailSchema.safeParse(requestedEmail);
 
-  const start = (email: string) => {
-    if (email === user?.email) {
-      form.setError('email', {
-        message: 'Enter a different email address.',
-      });
+    if (!parsed.success) {
+      setValidationError(parsed.error.issues[0]?.message ?? 'Enter a valid email address.');
 
       return;
     }
 
-    try {
-      operationRef.current = {
-        email,
-        operation: captureAccountOperationSession(session),
-      };
-
-      setReauthOpen(true);
-    } catch (error) {
-      toast.error(normalizeAuthError(error).message);
-    }
-  };
-
-  const execute = async () => {
-    const pending = operationRef.current;
-
-    if (!pending || submittingRef.current) {
+    if (parsed.data.toLowerCase() === user.email.toLowerCase()) {
+      setValidationError('Enter an email address different from your current email.');
       return;
     }
 
-    submittingRef.current = true;
+    setValidationError(null);
 
-    try {
-      assertAccountOperationCurrent(pending.operation, session);
+    action.begin(async (operation) => {
+      const key = accountQueryKeys.emailChange(operation.uid, operation.generation);
 
-      await request.mutateAsync(pending);
+      const token = await getAccountOperationToken(operation, session);
 
-      if (isAccountOperationCurrent(pending.operation, session)) {
-        form.reset();
+      try {
+        const response = await accountEmailApi.request(
+          {
+            email: parsed.data,
+          },
+          token,
+        );
 
-        toast.success('Verification email sent.');
+        assertAccountOperationCurrent(operation, session);
+
+        queryClient.setQueryData(key, response);
+
+        try {
+          await sendEmailChangeVerification(operation, session, response.change.requestedEmail);
+        } catch {
+          assertAccountOperationCurrent(operation, session);
+
+          throw new AuthClientError('EMAIL_CHANGE_SEND_FAILED');
+        }
+
+        assertAccountOperationCurrent(operation, session);
+
+        setEmail('');
+
+        toast.success('A confirmation link has been sent to your new email address.');
+      } finally {
+        if (isAccountOperationCurrent(operation, session)) {
+          void queryClient.invalidateQueries({
+            queryKey: key,
+          });
+        }
       }
-    } catch (error) {
-      if (isAccountOperationCurrent(pending.operation, session)) {
-        toast.error(normalizeAuthError(error).message);
-      }
-    } finally {
-      operationRef.current = null;
-      submittingRef.current = false;
-      setReauthOpen(false);
-    }
+    });
   };
 
-  const handleChangeEmailSubmit = form.handleSubmit(({ email }) => {
-    start(email);
-  });
+  const submit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    requestChange(email);
+  };
 
   return (
     <Card>
@@ -122,76 +124,108 @@ export const ChangeEmailCard = () => {
           Manage the email address associated with your StageGate account.
         </CardDescription>
       </CardHeader>
-
       <CardContent className="space-y-5">
-        <div className="space-y-1">
-          <Label>Current email</Label>
-          <p className="text-sm font-medium break-all">{user?.email}</p>
+        <div>
+          <p className="text-sm font-medium">Current email</p>
+          <p className="text-sm break-all text-muted-foreground">{user.email}</p>
         </div>
-        {status.isPending ? (
-          <Skeleton className="h-28 w-full" />
-        ) : status.isError ? (
+        <AuthErrorAlert message={validationError ?? action.error} />
+        {query.isPending && (
+          <p role="status" className="text-sm">
+            Checking pending email changes...
+          </p>
+        )}
+
+        {query.isError && (
           <div className="space-y-2">
             <p role="alert" className="text-sm text-destructive">
-              Email-change status could not be loaded.
+              Unable to determine your current email-change status.
             </p>
-            <Button variant="outline" onClick={() => void status.refetch()}>
-              Try again
+
+            <Button type="button" variant="outline" onClick={() => void query.refetch()}>
+              Check again
             </Button>
           </div>
-        ) : status.data.change ? (
-          <PendingEmailChangeCard
-            change={status.data.change}
-            pending={request.isPending}
-            onResend={() => {
-              // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-              start(status.data.change!.requestedEmail);
-            }}
-          />
-        ) : (
-          <form className="space-y-4" onSubmit={(event) => void handleChangeEmailSubmit(event)}>
+        )}
+        {query.isSuccess && isPending && (
+          <div
+            role="status"
+            className="space-y-3 rounded-lg border border-amber-500/40 bg-amber-500/5 p-4"
+          >
+            <p className="font-medium">Email change pending</p>
+            <p className="text-sm break-all">Requested email: {change.requestedEmail}</p>
+            <p className="text-sm text-muted-foreground">
+              Your current StageGate email remains unchanged until verification and account
+              synchronization are complete.
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={action.busy}
+              onClick={() => {
+                requestChange(change.requestedEmail);
+              }}
+            >
+              Resend confirmation
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={query.isFetching}
+              onClick={() => void query.refetch()}
+            >
+              Check status
+            </Button>
+          </div>
+        )}
+        {query.isSuccess && isExpired && (
+          <div className="space-y-2 rounded-lg border p-4">
+            <p className="font-medium">Email change expired</p>
+
+            <p className="text-sm text-muted-foreground">
+              The previous request requires resolution before a new email can be requested. Contact
+              support if the problem persists.
+            </p>
+
+            <Button type="button" variant="outline" onClick={() => void query.refetch()}>
+              Check status
+            </Button>
+          </div>
+        )}
+
+        {query.isSuccess && !isPending && !isExpired && (
+          <form onSubmit={submit} className="space-y-3">
             <div className="space-y-2">
-              <Label htmlFor="new-email">New email address</Label>
+              <Label htmlFor="new-account-email">New email address</Label>
+
               <Input
-                id="new-email"
+                id="new-account-email"
                 type="email"
                 autoComplete="email"
                 maxLength={254}
-                disabled={request.isPending}
-                aria-invalid={Boolean(form.formState.errors.email)}
-                aria-describedby="new-email-help"
-                {...form.register('email')}
+                value={email}
+                required
+                disabled={action.busy}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                }}
               />
-
-              <p id="new-email-help" className="text-sm text-muted-foreground">
-                Your email will not change until you verify the new address.
-              </p>
-
-              {form.formState.errors.email && (
-                <p role="alert" className="text-sm text-destructive">
-                  {form.formState.errors.email.message}
-                </p>
-              )}
             </div>
-            <Button type="submit" disabled={request.isPending || !form.formState.isDirty}>
+
+            <Button type="submit" disabled={action.busy || !email.trim()}>
               Change email
             </Button>
           </form>
         )}
         <RecentAuthenticationDialog
-          open={reauthOpen}
-          onOpenChange={(open) => {
-            if (submittingRef.current) {
-              return;
-            }
-
-            setReauthOpen(open);
-
-            if (!open) {
-              operationRef.current = null;
+          open={action.open}
+          assertCurrent={action.assertCurrent}
+          onOpenChange={(nextOpen) => {
+            if (!nextOpen) {
+              close();
             }
           }}
-          onConfirmed={execute}
+          onConfirmed={action.confirm}
         />
       </CardContent>
     </Card>

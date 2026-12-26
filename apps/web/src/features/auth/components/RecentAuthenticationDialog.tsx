@@ -19,9 +19,15 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirmed: () => Promise<void>;
+  assertCurrent?: () => void;
 }
 
-export const RecentAuthenticationDialog = ({ open, onOpenChange, onConfirmed }: Props) => {
+export const RecentAuthenticationDialog = ({
+  open,
+  onOpenChange,
+  onConfirmed,
+  assertCurrent,
+}: Props) => {
   const { identity } = useAuth();
 
   const action = useAuthAction();
@@ -34,6 +40,8 @@ export const RecentAuthenticationDialog = ({ open, onOpenChange, onConfirmed }: 
 
   const confirm = async (method: 'password' | 'google') => {
     const success = await action.run(async () => {
+      assertCurrent?.();
+
       if (method === 'password') {
         await firebaseAuthService.reauthenticateWithPassword(password);
       } else {
@@ -41,6 +49,8 @@ export const RecentAuthenticationDialog = ({ open, onOpenChange, onConfirmed }: 
       }
 
       setPassword('');
+
+      assertCurrent?.();
 
       await onConfirmed();
     });

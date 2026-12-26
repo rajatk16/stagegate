@@ -2,15 +2,7 @@ import { Navigate, Outlet, useLocation } from 'react-router';
 
 import { AuthLoading } from '../components';
 import { useAuth } from '../hooks';
-import { AUTH_ROUTES, getSafeReturnPath } from '../lib';
-
-const getReturnPath = (state: unknown): unknown => {
-  if (typeof state !== 'object' || state === null || !('from' in state)) {
-    return undefined;
-  }
-
-  return state.from;
-};
+import { AUTH_ROUTES, getReturnPath, getSafeReturnPath } from '../lib';
 
 export const EmailVerificationRoute = () => {
   const { state, isLoading } = useAuth();

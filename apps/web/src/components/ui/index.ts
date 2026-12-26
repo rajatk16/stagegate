@@ -17,3 +17,4 @@ export * from './Form';
 export * from './Popover';
 export * from './Select';
 export * from './Switch';
+export * from './Badge';

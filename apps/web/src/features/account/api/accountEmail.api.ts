@@ -41,13 +41,12 @@ const reconcileEmailChangeResponseSchema = z.object({
 });
 
 export const accountEmailApi = {
-  getStatus: async (signal?: AbortSignal): Promise<EmailChangeStatusResponse> => {
-    const options = signal ? { signal } : undefined;
-    return await apiClient.get(
-      '/users/me/account/email-change',
-      emailChangeStatusResponseSchema,
-      options,
-    );
+  getStatus: async (token: string): Promise<EmailChangeStatusResponse> => {
+    return await apiClient.get('/users/me/account/email-change', emailChangeStatusResponseSchema, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
   },
   request: async (
     input: RequestEmailChangeRequest,
@@ -58,20 +57,12 @@ export const accountEmailApi = {
         Authorization: `Bearer ${token}`,
       },
     }),
-  getRecoveryStatus: async (
-    token: string,
-    signal?: AbortSignal,
-  ): Promise<EmailChangeStatusResponse> => {
-    const headers = {
-      Authorization: `Bearer ${token}`,
-    };
-    const options = signal ? { signal, headers } : { headers };
-    return apiClient.get(
-      '/auth/account/email-change/status',
-      emailChangeStatusResponseSchema,
-      options,
-    );
-  },
+  getRecoveryStatus: async (token: string): Promise<EmailChangeStatusResponse> =>
+    apiClient.get('/auth/account/email-change/status', emailChangeStatusResponseSchema, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }),
   reconcile: async (token: string): Promise<ReconcileEmailChangeResponse> =>
     apiClient.post(
       '/auth/account/emailchange/reconcile',

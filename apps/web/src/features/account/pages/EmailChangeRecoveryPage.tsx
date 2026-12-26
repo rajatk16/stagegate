@@ -56,7 +56,9 @@ export const EmailChangeRecoveryPage = () => {
         'Your account email is already synchronized. If verification is still pending, complete the email verification link first.',
       );
 
-      await session.refreshSession();
+      await session.refreshSession({
+        allowActivation: false,
+      });
     } catch (error) {
       setMessage(normalizeAuthError(error).message);
     } finally {
@@ -79,7 +81,7 @@ export const EmailChangeRecoveryPage = () => {
       <Navigate
         to={paths.auth.login}
         state={{
-          from: paths.auth.emailChangeRecovery,
+          from: paths.auth.recoverEmail,
         }}
         replace
       />

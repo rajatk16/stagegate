@@ -46,10 +46,12 @@ export const accountApi = {
     const options = signal ? { signal } : undefined;
     return apiClient.get('/users/me/account', accountDetailsSchema, options);
   },
-  getStatus: async (signal?: AbortSignal): Promise<AccountLifecycleStatus> => {
-    const options = signal ? { signal } : undefined;
-    return await apiClient.get('/auth/account/status', accountLifecycleStatusSchema, options);
-  },
+  getStatus: async (token: string): Promise<AccountLifecycleStatus> =>
+    apiClient.get('/auth/account/status', accountLifecycleStatusSchema, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }),
   deactivate: async (
     input: DeactivateAccountRequest,
     token: string,

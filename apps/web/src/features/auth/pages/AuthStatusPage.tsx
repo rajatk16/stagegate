@@ -1,72 +1,49 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
-/* eslint-disable @typescript-eslint/no-unsafe-member-access */
-import { Link, Navigate, useLocation } from 'react-router';
+import { Navigate, useLocation } from 'react-router';
 
-import { AccountErrorCode } from '@stagegate/contracts';
-
-import { paths } from '@/app/router/paths';
-import { PageContainer } from '@/components/common';
 import { Button } from '@/components/ui';
+import { resolveAccountLifecycleRoute } from '@/features/account/lib/accountLifecycle';
 
 import { AuthCard, AuthErrorAlert, AuthLoading } from '../components';
 import { useAuth, useAuthAction, useAuthSession } from '../hooks';
-import { AUTH_ROUTES, getSafeReturnPath } from '../lib';
+import { AUTH_ROUTES, getReturnPath, getSafeReturnPath } from '../lib/authNavigation';
 
 export const AuthStatusPage = () => {
   const { state, isLoading } = useAuth();
+
   const session = useAuthSession();
 
   const location = useLocation();
 
   const action = useAuthAction();
 
+  const from = getSafeReturnPath(getReturnPath(location.state));
+
   if (isLoading) {
     return <AuthLoading />;
   }
 
   if (state.status === 'AUTHENTICATED') {
-    return <Navigate to={getSafeReturnPath(location.state?.from)} replace />;
+    return <Navigate to={from} replace />;
   }
 
   if (state.status === 'UNAUTHENTICATED') {
-    return <Navigate to={AUTH_ROUTES.LOGIN} replace />;
+    return <Navigate to={AUTH_ROUTES.LOGIN} state={{ from }} replace />;
   }
 
   if (state.status === 'EMAIL_UNVERIFIED') {
-    return <Navigate to={AUTH_ROUTES.VERIFY_EMAIL} state={location.state} replace />;
+    return <Navigate to={AUTH_ROUTES.VERIFY_EMAIL} state={{ from }} replace />;
+  }
+
+  if (state.status === 'BLOCKED') {
+    const route = resolveAccountLifecycleRoute(state.error.code);
+
+    if (route !== AUTH_ROUTES.STATUS) {
+      return <Navigate to={route} state={{ from }} replace />;
+    }
   }
 
   if (state.status !== 'BLOCKED' && state.status !== 'ERROR') {
     return <AuthLoading />;
-  }
-
-  if (
-    state.status === 'BLOCKED' &&
-    state.error.code === AccountErrorCode.EMAIL_CHANGE_RECONCILIATION_REQUIRED.toString()
-  ) {
-    return (
-      <PageContainer>
-        <div className="space-y-4">
-          <p className="text-sm text-muted-foreground">
-            Your verified email address has changed. Synchronize your account to continue.
-          </p>
-
-          <Button asChild className="w-full">
-            <Link to={paths.auth.emailChangeRecovery}>Synchronize email address</Link>
-          </Button>
-        </div>
-      </PageContainer>
-    );
-  }
-
-  if (state.status === 'BLOCKED' && state.error.code === 'ACCOUNT_INACTIVE') {
-    return (
-      <PageContainer>
-        <Button asChild className="w-full">
-          <Link to="/auth/recover-account">Check account recovery</Link>
-        </Button>
-      </PageContainer>
-    );
   }
 
   return (
@@ -85,19 +62,29 @@ export const AuthStatusPage = () => {
 
         {state.identity && (
           <Button
+            type="button"
             className="w-full"
             disabled={action.pending}
-            onClick={() => void action.run(() => session.refreshSession())}
+            onClick={() => {
+              void action.run(() =>
+                session.refreshSession(
+                  state.status === 'BLOCKED' ? { allowActivation: false } : {},
+                ),
+              );
+            }}
           >
             Try again
           </Button>
         )}
 
         <Button
-          variant="outline"
+          type="button"
           className="w-full"
+          variant="outline"
           disabled={action.pending}
-          onClick={() => void action.run(() => session.logout())}
+          onClick={() => {
+            void action.run(() => session.logout());
+          }}
         >
           Sign out
         </Button>
